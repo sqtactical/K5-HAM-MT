@@ -72,7 +72,7 @@ input:invalid, input.bad { border-color:var(--bad); outline-color:var(--bad); }
         <label class="f"><span id="m-name-l" style="font:inherit;color:inherit">Nombre (máx. 8)</span><input id="m-name" maxlength="8"></label>
         <label class="f">Rol<select id="m-role"><option value="0">CLIENT</option><option value="1">CLIENT_MUTE</option><option value="2">ROUTER</option></select></label>
         <label class="f">Saltos<select id="m-hops"></select></label>
-        <label class="f">Módem<select id="m-modem"><option value="0">FSK 300 (el más lento)</option><option value="1">FSK 450 (más alcance)</option><option value="2">FSK 700</option><option value="3">FFSK 1200 (equilibrado)</option><option value="4">FFSK 2400 (rápido)</option><option value="5">FSK 2400 (rápido)</option><option value="6">FSK 4800 (experimental)</option></select></label>
+        <label class="f">Módem<select id="m-modem"><option value="7">FSK 150 (en prueba, muy lento)</option><option value="0">FSK 300 (lento)</option><option value="1">FSK 450 (más alcance)</option><option value="2">FSK 700</option><option value="3">FFSK 1200 (equilibrado)</option><option value="4">FFSK 2400 (rápido)</option><option value="5">FSK 2400 (rápido)</option><option value="6">FSK 4800 (experimental)</option><option value="8">FSK 6300 (en prueba)</option></select></label>
         <label class="f">Frecuencia en MHz (vacío: la del VFO)<input id="m-freq" inputmode="decimal" placeholder="433.50000"></label>
         <label class="f">Potencia<select id="m-power"><option value="0">La del VFO</option><option value="1">EL · 125 mW</option><option value="2">UL · 250 mW</option><option value="3">VL · 500 mW</option><option value="4">L · 1 W</option><option value="5">M · 2,5 W</option><option value="6">H · 5 W</option></select></label>
         <label class="c"><input type="checkbox" id="m-fec">Corrección de errores (FEC)</label>
@@ -490,7 +490,7 @@ const I18N = (() => {
     "Mensajería": "Messaging", "Canales de radio": "Radio channels", "Frecuencias A y B": "Frequencies A and B", "Ajustes": "Settings",
     "Esta radio no tiene ninguno de los dos firmwares K5-MESH, así que aquí solo puedes editar los canales de radio. La malla usa la zona de contactos DTMF, que otros firmwares necesitan.": "This radio has neither of the two K5-MESH firmwares, so you can only edit the radio channels here. The mesh uses the DTMF contacts area, which other firmwares need.",
     "Este nodo": "This node", "Nombre (máx. 8)": "Name (max. 8)", "Indicativo y SSID (EA1ABC-7)": "Callsign and SSID (EA1ABC-7)", "Rol": "Role", "Saltos": "Hops", "Módem": "Modem",
-    "FSK 300 (el más lento)": "FSK 300 (the slowest)", "FSK 450 (más alcance)": "FSK 450 (longer range)", "FFSK 1200 (equilibrado)": "FFSK 1200 (balanced)", "FFSK 2400 (rápido)": "FFSK 2400 (fast)", "FSK 2400 (rápido)": "FSK 2400 (fast)",
+    "FSK 150 (en prueba, muy lento)": "FSK 150 (being tested, very slow)", "FSK 6300 (en prueba)": "FSK 6300 (being tested)", "FSK 300 (lento)": "FSK 300 (slow)", "FSK 450 (más alcance)": "FSK 450 (longer range)", "FFSK 1200 (equilibrado)": "FFSK 1200 (balanced)", "FFSK 2400 (rápido)": "FFSK 2400 (fast)", "FSK 2400 (rápido)": "FSK 2400 (fast)",
     "Frecuencia en MHz (vacío: la del VFO)": "Frequency in MHz (empty: the VFO’s)", "Potencia": "Power", "La del VFO": "Same as the VFO", "M · 2,5 W": "M · 2.5 W", "Corrección de errores (FEC)": "Error correction (FEC)", "Aviso sonoro": "Sound alert", "Encender en modo mensajería": "Start in messaging mode",
     "Identificador:": "Identifier:", ". Frecuencia, módem y canales deben ser iguales en todas las radios.": ". Frequency, modem and channels must be the same on every radio.",
     "Canales de la malla": "Mesh channels", "Exportar canales para otra radio": "Export channels for another radio", "Importar canales…": "Import channels…",
@@ -867,7 +867,7 @@ $("share-file").onchange = async (ev) => {
     if (j.tipo !== "uvk5-mesh" || j.version !== 1 || j.canales?.length !== 7) throw 0;
     const ch = j.canales.map((c) => { const key = c.cifrado ? UVK5.fromB64(String(c.clave)) : new Uint8Array(32); if (!key) throw 0; return { name: UVK5.cleanText(String(c.nombre), 12), on: !!c.activo, enc: !!c.cifrado, phrase: !!c.cifrado && !!c.frase, key }; });
     const n = (x, a, b) => { if (!Number.isInteger(x) || x < a || x > b) throw 0; return x; };
-    const freq = n(j.frecuencia, 0, 130000000), modem = n(j.modem, 0, 6), hops = n(j.saltos, 1, 7);
+    const freq = n(j.frecuencia, 0, 130000000), modem = n(j.modem, 0, 8), hops = n(j.saltos, 1, 7);
     readMeshForm(); Object.assign(mesh, { freq, modem, hops, fec: j.fec !== false, channels: ch }); drawMesh(); say("Canales importados. Pulsa «Escribir en la radio» para aplicarlos.");
   } catch { say("Ese archivo no es una exportación de canales válida.", "bad"); }
 };

@@ -300,15 +300,15 @@ static void list_row(uint8_t i, const char *label, const char *value)
 static void draw_dropdown(const MeshMenuItem *item)
 {
 	enum { X0 = 70, X1 = 124 };
-	const int h  = item->count * 6 + 3;
+	const int h  = item->count * 6 + 1;        // con 9 opciones ocupa justo los 56 pixeles
 	const int y0 = (h > 40) ? 0 : 8;
 	for (int y = y0; y <= y0 + h; y++)
 		for (int x = X0 - 2; x <= X1 + 2; x++)
 			put_pixel(x, y, false);
 	UI_DrawRectangleBuffer(gFrameBuffer, X0, y0, X1, y0 + h, true);
 	for (unsigned int i = 0; i < item->count; i++)
-		put_text(X0 + 5, y0 + 3 + i * 6, item->options[i]);
-	invert(X0 + 2, y0 + 2 + gMeshUi.option * 6, X1 - 2, y0 + 8 + gMeshUi.option * 6);
+		put_text(X0 + 5, y0 + 2 + i * 6, item->options[i]);
+	invert(X0 + 2, y0 + 1 + gMeshUi.option * 6, X1 - 2, y0 + 6 + gMeshUi.option * 6);
 }
 
 static void draw_settings(void)
