@@ -1,4 +1,4 @@
-/* Malla de texto al estilo Meshtastic para el UV-K5.
+/* Malla de texto para el UV-K5.
  *
  * Este nucleo no depende de la radio: todo lo que necesita del exterior son las
  * funciones MESH_HAL_* y MESH_On*, que implementa app/mesh_app.c (y el simulador

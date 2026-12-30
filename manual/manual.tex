@@ -23,11 +23,11 @@ Lo marcado con \ham{} solo existe en la versión para radioaficionados.
 % ==================================================================
 \capitulo{Empieza aquí}{INICIO}
 \subsection{¿Qué es esto?}
-\textbf{K5 MESH} es un firmware para el Quansheng UV-K5 que añade \textbf{mensajes de texto en malla}, al estilo de Meshtastic®. Cada radio puede
+\textbf{K5 MESH} es un firmware para el Quansheng UV-K5 que añade \textbf{mensajes de texto en malla}: sin cobertura, internet ni repetidores. Cada radio puede
 repetir los mensajes de las demás, así que llegan más lejos que una sola transmisión. La radio sigue siendo un walkie, con radio FM y sus canales.
 
 \begin{aviso}
-\textbf{No es compatible con LoRa ni con Meshtastic®.} El UV-K5 no tiene radio LoRa: solo se entiende con otros UV-K5 que lleven K5 MESH.
+\textbf{No es compatible con LoRa ni con otras redes de malla.} El UV-K5 no tiene radio LoRa: solo se entiende con otros UV-K5 que lleven K5 MESH.
 \end{aviso}
 
 \subsection{Dos versiones}
@@ -379,7 +379,7 @@ La \textbf{FEC} añade 16 bytes y corrige hasta 8 dañados en cada envío. Puede
 \subsection{Qué protege el cifrado}
 \begin{itemize}
   \item En un canal cifrado, sin la clave no se puede \textbf{leer, alterar ni inventar} un mensaje.
-  \item \textbf{Quién habla con quién} viaja siempre a la vista, como en Meshtastic.
+  \item \textbf{Quién habla con quién} viaja siempre a la vista, aunque el mensaje vaya cifrado.
   \item La clave demuestra que alguien es del canal, \textbf{no quién es}: un miembro puede hacerse pasar por otro.
   \item En un canal sin cifrar, cualquiera puede leer y escribir con el nombre que quiera.
 \end{itemize}
@@ -522,13 +522,13 @@ La web importa y exporta los canales de voz en el formato de CHIRP. No incluye l
 \begin{itemize}
   \item Cifrado AES-256 en modo CTR, con una firma de 4 bytes en cada mensaje.
   \item La frase se convierte en clave con 2000 vueltas de AES-256. La radio guarda la clave, no la frase.
-  \item La cabecera de los mensajes sigue el formato de Meshtastic, aunque el modo de transmitirlos es otro.
+  \item La cabecera de cada mensaje lleva origen, destino, identificador y saltos. Va sin cifrar para que cualquier radio pueda repetirlo.
 \end{itemize}
 \subsection{Licencia y créditos}
 K5 MESH es software libre con licencia \textbf{AGPL-3.0}. El código heredado conserva la suya, Apache 2.0. Parte del firmware de \textbf{kamilsss655}, que a su vez reúne el trabajo de DualTachyon, OneOfEleven, egzumer, fagci y joaquimorg, entre otros.
 Las proporciones de los niveles de potencia se basan en el firmware de F4HWN. Este manual sigue la estructura del de \textbf{Chirptenna APRS}.
 
-Meshtastic® es una marca registrada de Meshtastic LLC. K5 MESH es un proyecto independiente: no está afiliado al proyecto Meshtastic ni a Quansheng, ni cuenta con su respaldo.
+K5 MESH es un proyecto independiente, no afiliado a Quansheng ni respaldado por ella.
 
 Las letras de los títulos son las de la propia pantalla, sacadas de \texttt{font.c}, con las tildes añadidas. Para volver a generar el manual cuando cambie el firmware:
 \begin{center}\texttt{python manual/generar.py -{}-gcc <toolchain>/bin}\end{center}

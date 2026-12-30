@@ -11,7 +11,7 @@
 
 <p align="center"><a href="#descargar"><b>Descargar</b></a> · <a href="#instalar"><b>Instalar</b></a> · <a href="manual/manual.pdf"><b>Manual en PDF</b></a> · <a href="#configurador-web"><b>Configurador</b></a> · <a href="docs/guia.md"><b>Guía técnica</b></a></p>
 
-**K5 MESH convierte un Quansheng UV-K5 en un mensajero de texto sin cobertura, internet ni teléfono.** Las radios se pasan los mensajes unas a otras, al estilo de Meshtastic®, y siguen siendo walkies.
+**K5 MESH convierte un Quansheng UV-K5 en un mensajero de texto sin cobertura, internet ni teléfono.** Las radios forman una malla y se pasan los mensajes unas a otras, así que llegan más lejos que una sola. Y siguen siendo walkies.
 
 > [!WARNING]
 > **Es experimental.** Los mensajes ya han funcionado entre dos UV-K5 V1 reales, pero la versión HAM y el reenvío entre tres radios solo se han probado en un emulador. Guarda una copia de seguridad antes de instalarlo. Solo vale para el UV-K5 **V1**: en una V2 o V3 puede dejar la radio inservible.
@@ -42,6 +42,12 @@ Ana y Luis están demasiado lejos para oírse. La radio de Eva, que está entre 
 Un mensaje «privado» va con la clave del canal: las demás radios no lo enseñan, pero no es secreto para quien tenga esa clave.
 
 No es compatible con LoRa ni con Meshtastic®, porque el UV-K5 no tiene radio LoRa: solo se entiende con otros UV-K5 que lleven K5 MESH.
+
+## Novedades de la v0.2
+
+- **Letra más grande** en los mensajes y al escribir.
+- **FSK 300 fiable**, comprobado entre dos radios reales. A esa velocidad no se entiende con la v0.1.
+- **HAM y normal, dos mallas separadas.** La HAM v0.2 no se entiende con la HAM v0.1.
 
 ## Descargar
 

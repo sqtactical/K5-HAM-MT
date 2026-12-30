@@ -1,6 +1,6 @@
 # K5 MESH: guía técnica
 
-Mensajería de texto en malla, al estilo de Meshtastic®, para el Quansheng UV-K5 **V1** (procesador DP32G030).
+Mensajería de texto en malla para el Quansheng UV-K5 **V1** (procesador DP32G030).
 Parte del firmware de kamilsss655. No es compatible con LoRa ni con nodos Meshtastic®.
 Meshtastic® es una marca registrada de Meshtastic LLC. Este proyecto es independiente: no está afiliado a ellos ni cuenta con su respaldo.
 
@@ -209,7 +209,7 @@ El logo está en `ui/mesh.c` (`boot_logo`) y la versión en `build.py`.
   la radio se guarda la clave calculada, no la frase. Lo más seguro es una clave AES-256 generada en la web.
 - Los mensajes "privados" van con la clave del canal. Quien la tenga puede leerlos con un firmware modificado;
   en un canal sin cifrar, cualquiera.
-- La cabecera (quién habla con quién) viaja siempre en claro, como en Meshtastic.
+- La cabecera (quién habla con quién) viaja siempre en claro, para que cualquier radio pueda reenviar el mensaje. Sigue el formato de cabecera de Meshtastic.
 - No hay contraseña de encendido (se quitó para hacer sitio) y las claves se pueden leer por el cable: una radio perdida obliga a cambiarlas.
 
 ## Compilar y probar

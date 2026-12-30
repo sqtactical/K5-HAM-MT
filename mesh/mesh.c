@@ -1,4 +1,4 @@
-/* Malla de texto al estilo Meshtastic para el UV-K5. Ver mesh.h.
+/* Malla de texto para el UV-K5. Ver mesh.h.
  * SPDX-License-Identifier: AGPL-3.0-only */
 #include <string.h>
 
