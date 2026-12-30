@@ -144,6 +144,7 @@ transmitir.
 
 | EL | UL | VL | L | M | H |
 |---|---|---|---|---|---|
+| Extremely low | Ultra low | Very low | Low | Medium | High |
 | 125 mW | 250 mW | 500 mW | 1 W | 2,5 W | 5 W |
 
 Son **aproximados**: se calculan a partir de la calibración de fábrica de cada radio, con proporciones basadas en el firmware
