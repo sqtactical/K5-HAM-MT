@@ -10,8 +10,14 @@
 // Desplazamientos dentro de la trama (la cabecera empieza en el byte 1)
 enum { F_LEN = 0, F_TO = 1, F_FROM = 5, F_ID = 9, F_FLAGS = 13, F_HASH = 14, F_TRY = 15, F_RELAY = 16, F_DATA = 17 };
 
-// FLAG_HAM: lo ha originado la version HAM, que no transmite sin indicativo. Quien reenvia la conserva
 enum { FLAG_HOP_MASK = 7, FLAG_WANT_ACK = 8, FLAG_HAM = 16, FLAG_HOP_START_SHIFT = 5 };
+// La version HAM y la normal son dos mallas separadas: cada una marca lo suyo e ignora lo de la otra.
+// El modem usa ademas un sync distinto en cada una
+#ifdef ENABLE_HAM
+enum { NET_MARK = FLAG_HAM };
+#else
+enum { NET_MARK = 0 };
+#endif
 
 // Numeros de puerto de Meshtastic
 enum { PORT_TEXT = 1, PORT_NODEINFO = 4, PORT_ROUTING = 5 };
@@ -240,10 +246,7 @@ static TxSlot *originate(TxKind kind, uint8_t channel, uint32_t to, const uint8_
 	put32(&f[F_TO], to);
 	put32(&f[F_FROM], gMesh.node_id);
 	put32(&f[F_ID], next_id++);
-	f[F_FLAGS] = gMesh.hops | (gMesh.hops << FLAG_HOP_START_SHIFT) | (want_ack ? FLAG_WANT_ACK : 0);
-#ifdef ENABLE_HAM
-	f[F_FLAGS] |= FLAG_HAM;
-#endif
+	f[F_FLAGS] = gMesh.hops | (gMesh.hops << FLAG_HOP_START_SHIFT) | (want_ack ? FLAG_WANT_ACK : 0) | NET_MARK;
 	f[F_HASH]  = channel_hash(c);
 	f[F_RELAY] = gMesh.node_id & 0xFF;
 	memcpy(&f[F_DATA], content, len);
@@ -495,10 +498,6 @@ static void relay(const uint8_t *f, int16_t rssi)
 	TxSlot *s;
 	if (gMesh.role == MESH_CLIENT_MUTE || (f[F_FLAGS] & FLAG_HOP_MASK) == 0)
 		return;
-#ifdef ENABLE_HAM
-	if (!(f[F_FLAGS] & FLAG_HAM))              // nada de terceros: solo trafico de otras radios HAM
-		return;
-#endif
 
 	s = find_slot(TX_RELAY, get32(&f[F_FROM]), get32(&f[F_ID]), f[F_HASH]);
 	if (!s)
@@ -539,7 +538,7 @@ void MESH_Receive(const uint8_t *frame, uint8_t len, int16_t rssi)
 	const uint8_t  hop_limit = flags & FLAG_HOP_MASK;
 	TxSlot *s;
 
-	if (from == 0 || from == MESH_BROADCAST || hop_limit > hop_start || f[F_TRY] >= MAX_TRIES)
+	if ((flags & FLAG_HAM) != NET_MARK || from == 0 || from == MESH_BROADCAST || hop_limit > hop_start || f[F_TRY] >= MAX_TRIES)
 		return;
 
 	if (from == gMesh.node_id) {	// alguien esta reenviando un mensaje mio

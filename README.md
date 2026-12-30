@@ -64,7 +64,7 @@ No es compatible con LoRa ni con Meshtastic, porque el UV-K5 no tiene radio LoRa
   </tr>
 </table>
 
-Las dos se entienden entre sí en los canales sin cifrar, estén en el idioma que estén. Pero la HAM **solo repite mensajes de otras radios HAM**, para no llevar tráfico de terceros.
+**Son dos mallas independientes: una radio HAM y una normal no se hablan**, ni repiten los mensajes de la otra. Instala la misma versión en todas tus radios; el idioma sí puede ser distinto.
 
 ## Configurador web
 

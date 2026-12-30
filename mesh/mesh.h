@@ -16,7 +16,8 @@
  *   L+1..   CRC-16 (big-endian) de todo lo anterior, y relleno hasta multiplo de 8
  *
  * Con ENABLE_HAM no hay cifrado ni firma, y las tramas que no van en claro se descartan sin
- * reenviarlas. El bit 4 de flags marca lo que origina una radio HAM, y es lo unico que otra HAM reenvia. Los canales sin cifrar de las dos versiones son compatibles.
+ * reenviarlas. Las dos versiones son mallas separadas: el bit 4 de flags marca las tramas HAM, el
+ * sync del modem es distinto y ninguna lee, confirma ni reenvia lo de la otra.
  *
  * SPDX-License-Identifier: AGPL-3.0-only */
 #ifndef MESH_MESH_H

@@ -232,9 +232,15 @@ static void configure_fsk(bool rx, uint8_t bytes)
 
 	BK4819_WriteRegister(BK4819_REG_58, modems[gMeshSettings.modem].reg58);
 
-	// sync distinto del messenger original (0x3072 0x576C): los formatos no son compatibles
+	// sync distinto del messenger original (0x3072 0x576C), y otro para la malla HAM: el chip no
+	// recibe lo que no lleve el suyo
+#ifdef ENABLE_HAM
+	BK4819_WriteRegister(BK4819_REG_5A, 0x4841);
+	BK4819_WriteRegister(BK4819_REG_5B, 0x4D2B);
+#else
 	BK4819_WriteRegister(BK4819_REG_5A, 0x4D53);
 	BK4819_WriteRegister(BK4819_REG_5B, 0x2B4B);
+#endif
 	BK4819_WriteRegister(BK4819_REG_5C, 0x5625);                    // sin CRC del chip
 
 	// aviso cada 4 palabras; el FIFO de recepcion tiene 8 (el de transmision, 128)

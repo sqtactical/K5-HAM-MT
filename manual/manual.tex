@@ -43,7 +43,7 @@ Analizador de banda & No & Sí \\
 Inversor de voz & Sí & No \\ \bottomrule
 \end{tabularx}
 \end{center}
-Las dos se entienden entre sí en los canales sin cifrar.
+\textbf{Son dos mallas independientes y no se hablan entre ellas.} Pon la misma versión en todas tus radios.
 
 \subsection{En cinco pasos}
 \begin{enumerate}
@@ -389,7 +389,7 @@ La radio no tiene contraseña y las claves se pueden leer con el cable. \textbf{
 
 % ==================================================================
 \capitulo{La versión HAM}{HAM}
-Para radioaficionados con licencia. Vale todo lo anterior, menos el cifrado y el inversor de voz, que no existen. Tampoco muestra ni reenvía mensajes cifrados de otras radios. \textbf{Solo repite mensajes de otras radios HAM} con v0.2 o posterior: los de la versión normal los lee, pero no los reenvía.
+Para radioaficionados con licencia. Vale todo lo anterior, menos el cifrado y el inversor de voz, que no existen. \textbf{Solo se habla con otras radios HAM}: no lee, confirma ni repite nada de la versión normal, vaya cifrado o no. La v0.2 no se entiende con la HAM v0.1.
 
 \subsection{Tu indicativo}
 \begin{pantalla}{ham-indicativo}{\llamada{1}{0}{27}{-9}{27}\llamada{2}{29}{33}{29}{75}}
@@ -461,7 +461,7 @@ Va en el conector de micrófono, tipo Kenwood de dos clavijas.
 \begin{tabularx}{\linewidth}{B{5.2cm} L}
 \toprule
 \normalfont Qué pasa & Prueba esto \\ \midrule
-No llegan los mensajes & Las dos radios dentro de la mensajería, con la misma frecuencia, el mismo módem y el mismo canal. Si va cifrado, la misma frase o clave. \\
+No llegan los mensajes & Las dos radios dentro de la mensajería, con la misma versión (normal o HAM), la misma frecuencia, el mismo módem y el mismo canal. Si va cifrado, la misma frase o clave. \\
 Aparece \dice{TX NO PERMITIDA} & La radio no puede transmitir en esa frecuencia. Mira en la web \web{Dónde puede transmitir} y que el \web{Conversor en recepción} esté a 0. \\
 En la principal sale \dice{TX DISABLE} & Lo mismo, o el canal está en AM o USB, donde solo se recibe. Si vienes de EGZUMER, revisa \web{Bandas permitidas}: su lista va en otro orden y puede quedar todo bloqueado. \\
 El mensaje queda con \dice{!} & Nadie lo ha confirmado. Acércate, sube la potencia o usa un módem más lento. \\

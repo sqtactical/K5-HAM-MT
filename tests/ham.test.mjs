@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { K, Radio, savePng } from "./radio.mjs";
-import { KEY, Net, OK } from "./net.mjs";
+import { FAIL, Net, OK } from "./net.mjs";
 import { Cpu, loadElf } from "./thumb.mjs";
 
 const hamCore = loadElf(fs.readFileSync(process.env.MESH_HAM_ELF));
@@ -28,7 +28,9 @@ class Ham extends Radio {
 // como ve una radio a otra
 const nameOf = (r, other) => { for (let i = 0; i < 12; i++) { const n = Buffer.from(r.cpu.bytes(r.cpu.sym.gMeshNodes + i * 28, 28)); if (n.readUInt32LE(0) === other.eeprom.readUInt32LE(0x1c04)) return n.toString("latin1", 8, 20).split("\0")[0]; } };
 const plainChannels = [{ name: "Publico" }];
-const line3 = [[0, 1], [1, 2]];
+// pone en fila radios HAM (h) y normales (n): cada una solo oye a sus vecinas
+const chain = (kinds) => { const net = new Net(kinds.length, [...kinds].slice(1).map((_, i) => [i, i + 1]), { nodes: [...kinds].map((k, i) => (k === "h" ? { elf: hamCore, channels: plainChannels, call: "EA1AB" + "CDEFGH"[i], ssid: 0 } : { channels: plainChannels })) }); net.run(90); return net; };
+const texts = (n) => n.inbox.map((m) => m.text);
 
 test("HAM: el binario no lleva cifrado", () => {
   for (const e of [hamCore, Ham.elf]) for (const s of ["AES256_CTR", "sign", "crypt", "phrase_key", "init_sbox"]) assert.equal(e.symbols?.[s] ?? undefined, undefined, s);
@@ -36,32 +38,22 @@ test("HAM: el binario no lleva cifrado", () => {
   assert.ok(fs.readFileSync(process.env.MESH_ELF).includes("AES256_CTR"), "la otra version si, para que la prueba valga");
 });
 
-test("HAM: habla en claro con la otra version, y los dos se ven con su nombre", () => {
-  const net = new Net(2, [[0, 1]], { nodes: [{ elf: hamCore, channels: plainChannels, call: "EA1ABC", ssid: 15 }, { channels: plainChannels }] }); net.run(60);
-  const a = net.nodes[0].send("CQ CQ"); net.run(15); const b = net.nodes[1].send("hola"); net.run(15);
-  assert.equal(net.nodes[1].inbox[0].text, "CQ CQ"); assert.equal(net.nodes[0].inbox[0].text, "hola"); assert.equal(net.nodes[0].status[a], OK, "la normal reenvia a la HAM"); assert.notEqual(net.nodes[1].status[b], OK, "la HAM lo lee, pero no lo reenvia");
-  assert.equal(net.nodes[1].names()[0x1000].name, "EA1ABC-15"); assert.ok(net.log.some((x) => x.frame.includes("EA1ABC-15")), "el indicativo va en claro");
+test("HAM: el indicativo va en claro, y nada de lo que transmite va cifrado", () => {
+  const net = chain("hh"); const a = net.nodes[0].send("CQ CQ"); net.run(15); assert.deepEqual(texts(net.nodes[1]), ["CQ CQ"]); assert.equal(net.nodes[0].status[a], OK);
+  assert.equal(net.nodes[1].names()[0x1000].name, "EA1ABC"); assert.ok(net.log.some((x) => x.frame.includes("EA1ABC")));
+  for (const x of net.log) assert.ok(x.frame[17] === 8 && x.frame[19] === 0x12);
 });
 
-test("HAM: no lee ni reenvia mensajes cifrados; los que van en claro los lee, pero no los reenvia", () => {
-  const mixed = [{ name: "Test", key: KEY }, { name: "Publico" }];
-  const net = new Net(3, line3, { nodes: [{ channels: mixed }, { elf: hamCore, channels: plainChannels, call: "EA1ABC", ssid: 0 }, { channels: mixed }] }); net.run(60);
-  for (let i = 0; i < 6; i++) { net.nodes[0].send("secreto " + i, undefined, 0); net.run(40); }
-  assert.equal(net.nodes[2].inbox.length, 0); assert.equal(net.nodes[1].inbox.length, 0);
-  net.nodes[0].send("abierto", undefined, 1); net.run(40);
-  assert.deepEqual([1, 2].map((i) => net.nodes[i].inbox.map((m) => m.text)), [["abierto"], []]);
-  for (const f of net.nodes[1].sent) assert.ok(f[17] === 8 && f[19] === 0x12, "todo lo que transmite va en claro");
-});
-
-// pone en fila radios HAM (h) y normales (n): cada una solo oye a sus vecinas
-const chain = (kinds) => { const net = new Net(kinds.length, [...kinds].slice(1).map((_, i) => [i, i + 1]), { nodes: [...kinds].map((k, i) => (k === "h" ? { elf: hamCore, channels: plainChannels, call: "EA1AB" + "CDEFGH"[i], ssid: 0 } : { channels: plainChannels })) }); net.run(90); return net; };
-const texts = (n) => n.inbox.map((m) => m.text);
-test("HAM: solo reenvia lo que origina otra radio HAM", () => {
-  for (const [kinds, arrives] of [["hhh", true], ["nhn", false], ["nhh", false], ["hhn", true], ["hnh", true], ["hnhh", true], ["nnhh", false], ["nnn", true]]) {
-    const net = chain(kinds), last = net.nodes.at(-1); net.nodes[0].send("prueba"); net.run(90);
-    assert.deepEqual(texts(net.nodes[1]), ["prueba"], kinds + ": la vecina siempre lo lee"); assert.deepEqual(texts(last), arrives ? ["prueba"] : [], kinds);
-    [...kinds].forEach((k, i) => { if (k === "h") for (const f of net.nodes[i].sent) { const from = f[5] | (f[6] << 8); assert.equal(kinds[from - 0x1000], "h", `${kinds}: la radio ${i} ha transmitido algo de una normal`); assert.ok(f[13] & 16, "va marcado"); } else for (const f of net.nodes[i].sent) if (kinds[(f[5] | (f[6] << 8)) - 0x1000] === "n") assert.ok(!(f[13] & 16), "la normal no lleva la marca"); });
+test("HAM y normal son dos mallas: ni se leen, ni se confirman, ni se reenvian", () => {
+  for (const kinds of ["hn", "nh", "hhh", "nnn", "nhn", "hnh", "nhh", "hhn", "nnh", "hnnh"]) {
+    const net = chain(kinds), first = kinds[0], reach = [...kinds].findIndex((k) => k !== first);
+    net.nodes[0].send("prueba"); net.nodes[0].send("privado", 0x1001); net.run(150);
+    [...kinds].forEach((k, i) => { if (i) assert.deepEqual(texts(net.nodes[i]).includes("prueba"), reach < 0 || i < reach, `${kinds}: radio ${i}`); });
+    assert.equal(Object.values(net.nodes[0].status).at(-1), kinds[1] === first ? OK : FAIL, kinds + ": confirmacion del privado");
+    net.nodes.forEach((n, i) => { for (const f of n.sent) { assert.equal(kinds[(f[5] | (f[6] << 8)) - 0x1000], kinds[i], kinds + ": no lleva trafico de la otra malla"); assert.equal(!!(f[13] & 16), kinds[i] === "h"); } for (const id of Object.keys(n.names())) assert.equal(kinds[id - 0x1000], kinds[i], kinds + ": no aparece en la lista de nodos"); });
   }
+  const h = Ham.with("ea1abc", 3), r = new Radio(undefined, 9); r.enter();
+  assert.notDeepEqual([h.reg[0x5a], h.reg[0x5b]], [r.reg[0x5a], r.reg[0x5b]], "sync distinto: el chip no recibe lo de la otra");
 });
 
 test("HAM: se identifica al menos cada 10 minutos", () => {

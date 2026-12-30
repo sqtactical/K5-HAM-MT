@@ -90,19 +90,18 @@ claves AES-256 aleatorias, que solo se crean y se cambian desde ella.
 - **Potencia:** la del VFO, o una de las seis de la tabla de abajo.
 - **Canales:** `M` sobre uno libre pide el nombre y lo activa. En «Cifrado» se teclea una frase de hasta 32
   caracteres; vacía, el canal va sin cifrar. La radio tarda unos 2 segundos en calcular la clave.
-- Dos radios se entienden si coinciden el nombre del canal y la frase, con sus mayúsculas y espacios.
+- Dos radios de la misma versión se entienden si coinciden el nombre del canal y la frase, con sus mayúsculas y espacios.
 - Al menos un canal queda siempre activo.
 
 ## Versión HAM
 
 Para radioaficionados con licencia: `salida/firmware-ham.packed.bin`. Todo lo de esta guía vale también para ella, salvo:
 
-- **Nada va cifrado.** No incluye AES, ni frases, ni firma, ni el inversor de voz («Scramb»). Tampoco muestra ni reenvía
-  mensajes cifrados de otras radios. Los canales sin cifrar son compatibles con la versión normal.
-- **Solo repite tráfico HAM.** Lo que envía una radio con la versión normal se lee, pero no se reenvía, aunque vaya sin cifrar: así
-  no lleva mensajes de terceros. Cada trama que origina una HAM lleva una marca (bit 4 de `flags`), que las radios normales conservan
-  al repetirla. La marca dice con qué versión se envió; no demuestra que haya licencia. La v0.1 no la pone, así que una HAM v0.2 no repite a una v0.1.
-- A quien escribe desde una radio normal le puede salir `!` si solo le oyen radios HAM: lo han leído, pero ninguna lo repite.
+- **Nada va cifrado.** No incluye AES, ni frases, ni firma, ni el inversor de voz («Scramb»).
+- **Es una malla aparte.** Una radio HAM y una normal no se hablan, ni siquiera en un canal sin cifrar: no leen, confirman ni
+  reenvían nada de la otra, así que la HAM no lleva mensajes cifrados ni de terceros sin indicativo. Se separan dos veces: con una
+  palabra de sincronización distinta (`4D53 2B4B` la normal, `4841 4D2B` la HAM), que hace que el chip no reciba lo ajeno, y con el
+  bit 4 de `flags`. Al compartir frecuencia sí esperan a que el canal quede libre. La HAM v0.2 no se entiende con la HAM v0.1.
 - **Indicativo + SSID**, por ejemplo `EA1ABC-7`. El SSID es opcional, del 1 al 15. Sin indicativo, la mensajería no
   transmite nada; se pide al ir a escribir. Se emite en claro al menos cada 10 minutos mientras se está en mensajería.
 - **Telegrafía (CW)** con el PTT o un manipulador externo. Ver más abajo.
