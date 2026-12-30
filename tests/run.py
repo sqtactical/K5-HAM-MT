@@ -21,11 +21,11 @@ APP = CORE + ["app/mesh_app.c", "ui/mesh.c", "ui/helper.c", "font.c", "external/
 # la version HAM no lleva el AES
 HAM_CORE = [f for f in CORE if "aes" not in f]
 HAM_APP = [f for f in APP if "aes" not in f] + ["app/ham.c"]
-DEFS = ["-DENABLE_MESH", "-DENABLE_FMRADIO", "-DPRINTF_INCLUDE_CONFIG_H", '-DVERSION_STRING="v0.2"']
+DEFS = ["-DENABLE_MESH", "-DENABLE_FMRADIO", "-DPRINTF_INCLUDE_CONFIG_H", '-DVERSION_STRING="v0.3"']
 
 # solo se enlaza lo que usa la prueba; el resto queda a cero
 POWER = ["tests/power_harness.c", "radio.c", "settings.c", "frequencies.c", "misc.c", "ui/main.c", "ui/helper.c", "bitmaps.c", "font.c", "external/printf/printf.c"]
-POWER_FLAGS = ["-DENABLE_MESH", "-DENABLE_RSSI_BAR", "-DPRINTF_INCLUDE_CONFIG_H", '-DVERSION_STRING="v0.2"', "-Wno-unused-parameter", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
+POWER_FLAGS = ["-DENABLE_MESH", "-DENABLE_RSSI_BAR", "-DPRINTF_INCLUDE_CONFIG_H", '-DVERSION_STRING="v0.3"', "-Wno-unused-parameter", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
                "-Wl,--unresolved-symbols=ignore-all"]
 
 SETTINGS = ["tests/settings_harness.c", "board.c", "radio.c", "settings.c", "frequencies.c", "misc.c", "dcs.c", "app/dtmf.c", "ui/menu.c", "external/printf/printf.c"]

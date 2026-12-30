@@ -40,7 +40,7 @@ INC = ["-I.", "-Iexternal/CMSIS_5/CMSIS/Core/Include", "-Iexternal/CMSIS_5/Devic
 RADIO = ["manual/capturas.c", "board.c", "radio.c", "settings.c", "frequencies.c", "misc.c", "dcs.c", "app/dtmf.c", "app/menu.c", "ui/menu.c", "ui/main.c", "ui/status.c",
          "ui/battery.c", "ui/fmradio.c", "ui/helper.c", "helper/battery.c", "bitmaps.c", "font.c", "external/printf/printf.c"]
 MESH = ["tests/app_harness.c", "mesh/mesh.c", "mesh/fec.c", "app/mesh_app.c", "ui/mesh.c", "ui/helper.c", "font.c", "external/printf/printf.c"]
-DEFS = ["-DENABLE_MESH", "-DENABLE_FMRADIO", "-DPRINTF_INCLUDE_CONFIG_H", '-DVERSION_STRING="v0.2"']
+DEFS = ["-DENABLE_MESH", "-DENABLE_FMRADIO", "-DPRINTF_INCLUDE_CONFIG_H", '-DVERSION_STRING="v0.3"']
 RADIO_DEFS = DEFS + ["-DENABLE_WIDE_RX", "-DENABLE_KEEP_MEM_NAME", "-DENABLE_BIG_FREQ", "-DENABLE_RSSI_BAR", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-Wl,--unresolved-symbols=ignore-all"]
 
 
@@ -208,7 +208,7 @@ ICONS = {
 WEB = """
 const e = new Uint8Array(8192).fill(255); UVK5.initMesh(e, (n) => new Uint32Array(n).map((_, i) => 0x15502745 + i * 977));
 const m = UVK5.getMesh(e); m.name = "%s"; UVK5.putMesh(e, m); meshOk = true; original = e.slice(); load(e.slice()); refreshButtons();
-say("Radio leída (K5-MESH v0.2). Guarda una copia de seguridad antes de cambiar nada.", "ok"); I18N.set("%s"); $("lang").value = I18N.lang;
+say("Radio leída (K5-MESH v0.3). Guarda una copia de seguridad antes de cambiar nada.", "ok"); I18N.set("%s"); $("lang").value = I18N.lang;
 """
 WEB_WRITE = """
 prefs.sql = 3; prefs.f1s = 7; rows.push([0, { ...UVK5.blankRecord(), rx: 14550000, sl1: true, sl2: false, name: "%s" }]); listChannels(); show("radio"); $("write").click(); document.activeElement.blur();

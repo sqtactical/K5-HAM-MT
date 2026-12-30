@@ -230,10 +230,8 @@ static void draw_editor(void)
 		sprintf(s, L("Para:%s", "To:%s"), name);
 		put_text(1, TOP, s);
 #ifndef ENABLE_HAM
-		if (!(gMesh.ch[gMeshUi.channel].flags & MESH_CH_ENCRYPTED)) {
+		if (!(gMesh.ch[gMeshUi.channel].flags & MESH_CH_ENCRYPTED))
 			put_right(TOP, L("SIN CIFRAR", "NOT ENCRYPTED"));
-			invert(LCD_WIDTH - 3 - 4 * L(10, 13), TOP - 1, LCD_WIDTH - 2, TOP + 4);
-		}
 #endif
 	}
 

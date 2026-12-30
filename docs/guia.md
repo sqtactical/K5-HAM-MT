@@ -110,7 +110,7 @@ Para radioaficionados con licencia: `salida/firmware-ham.packed.bin`. Todo lo de
 - **Es una malla aparte.** Una radio HAM y una normal no se hablan, ni siquiera en un canal sin cifrar: no leen, confirman ni
   reenvían nada de la otra, así que la HAM no lleva mensajes cifrados ni de terceros sin indicativo. Se separan dos veces: con una
   palabra de sincronización distinta (`4D53 2B4B` la normal, `4841 4D2B` la HAM), que hace que el chip no reciba lo ajeno, y con el
-  bit 4 de `flags`. Al compartir frecuencia sí esperan a que el canal quede libre. La HAM v0.2 no se entiende con la HAM v0.1.
+  bit 4 de `flags`. Al compartir frecuencia sí esperan a que el canal quede libre. Las HAM desde la v0.2 no se entienden con la v0.1.
 - **Indicativo + SSID**, por ejemplo `EA1ABC-7`. El SSID es opcional, del 1 al 15. Sin indicativo, la mensajería no
   transmite nada; se pide al ir a escribir. Se emite en claro al menos cada 10 minutos mientras se está en mensajería.
 - **Telegrafía (CW)** con el PTT o un manipulador externo. Ver más abajo.
@@ -181,6 +181,7 @@ Tiempo en el aire de un mensaje de unos 35 caracteres con FEC, calculado:
 
 | Módem | Tiempo aprox. | Notas |
 |---|---|---|
+| FSK 150 | 5 s | En prueba, sin comprobar en radios reales. Con el mezclador, como FSK 300. Desde la v0.3 |
 | FSK 300 | 2,5 s | Usa el mezclador de bits del chip: no se entiende con la v0.1 a esta velocidad |
 | FSK 450 | 1,6 s | Largo alcance |
 | FSK 700 | 1,1 s | |
@@ -188,6 +189,7 @@ Tiempo en el aire de un mensaje de unos 35 caracteres con FEC, calculado:
 | FFSK 2400 | 0,3 s | Tonos de audio 1200/2400 |
 | FSK 2400 | 0,3 s | FSK directa |
 | FSK 4800 | 0,15 s | Experimental: supera lo que documenta el fabricante |
+| FSK 6300 | 0,12 s | En prueba, sin comprobar en radios reales. Casi el máximo que admite el registro del chip. Desde la v0.3 |
 
 A 300 baudios, sin el mezclador (`REG_59<13>`), hasta 44 bits iguales seguidos dejaban la señal quieta unos 150 ms y se perdían
 tramas entre radios reales. También se probó FFSK a 600 baudios con el modo 1200/1800 del chip: transmite, pero no recibe.

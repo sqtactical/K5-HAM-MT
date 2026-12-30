@@ -93,7 +93,7 @@ def main():
     ap.add_argument("--gcc", default=os.environ.get("ARM_GCC_BIN", ""))
     ap.add_argument("--name", default="release")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
-    ap.add_argument("--version", default="v0.2")
+    ap.add_argument("--version", default="v0.3")
     ap.add_argument("options", nargs="*", help="ENABLE_X=0/1")
     a = ap.parse_args()
     overrides = dict(o.split("=", 1) for o in a.options)

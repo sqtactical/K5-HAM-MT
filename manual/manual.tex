@@ -9,7 +9,7 @@
 
 \begin{document}
 % ================================================================== portada: la pantalla de arranque
-\portada{Manual de usuario}{normal y HAM v0.2}{Mensajes de texto en malla para el Quansheng UV-K5, sin perder el walkie\\[3pt]\small\textbf{Versión experimental:} con las primeras pruebas en radios reales}
+\portada{Manual de usuario}{normal y HAM v0.3}{Mensajes de texto en malla para el Quansheng UV-K5, sin perder el walkie\\[3pt]\small\textbf{Versión experimental:} con las primeras pruebas en radios reales}
 
 \setcounter{page}{2}
 {\renewcommand{\contentsname}{Qué hay dentro}\setcounter{tocdepth}{1}\sffamily\tableofcontents}
@@ -89,7 +89,7 @@ Haz una copia de \textbf{cada} radio: incluye su calibración, que es única.
 \end{enumerate}
 \begin{pantalla}{arranque}{\llamada{1}{104}{45}{137}{45}\llamada{2}{8}{63}{8}{75}\llamada{3}{115}{63}{115}{75}}
 \begin{leyenda}
-  \item Versión. En la otra pone \dice{HAM v0.2}.
+  \item Versión. En la otra pone \dice{HAM v0.3}.
   \item Nombre de la radio. Sale después de entrar una vez en la mensajería.
   \item Batería.
 \end{leyenda}
@@ -258,10 +258,10 @@ En un canal, \dice{!} no siempre significa que nadie lo haya leído: una radio C
 \subsection{Escribir}
 Pulsa \tecla{M} en el chat. Cada tecla da varias letras y un \textbf{recuadro enseña cuál toca}.
 \begin{center}
-\lcd[0.68\linewidth]{editor}{\llamada{1}{0}{19}{-13}{15}\llamada{2}{0}{27}{-13}{29}\llamada{3}{36}{42}{-13}{45}\llamada{4}{65}{36}{141}{28}\llamada{5}{94}{51.5}{141}{48}\llamada{6}{93}{16}{141}{17}\llamada{7}{126}{10}{141}{6}}
+\lcd[0.68\linewidth]{editor}{\llamada{1}{0}{19}{-13}{15}\llamada{2}{0}{27}{-13}{29}\llamada{3}{36}{42}{-13}{45}\llamada{4}{65}{36}{141}{28}\llamada{5}{94}{51.5}{141}{48}\llamada{6}{93}{15.5}{141}{15.5}\llamada{7}{126}{10}{141}{6}}
 \end{center}
 \begin{leyenda}
-  \item \textbf{Destino}: \dice{TODOS} los del canal, o una radio.
+  \item \textbf{Destino}: \dice{TODOS} los del canal, o una radio. A la derecha, \dice{SIN CIFRAR} si el canal es abierto.
   \item \textbf{Tu mensaje}, con el cursor.
   \item \textbf{Tecla} que estás pulsando.
   \item \textbf{Letra elegida}, en negativo. Pulsa otra vez para pasar a la siguiente.
@@ -365,13 +365,15 @@ Con que \textbf{una radio bien situada} sea ROUTER suele bastar. Muchas a la vez
 \begin{tabularx}{\linewidth}{B{2.6cm} p{1.8cm} L}
 \toprule
 \normalfont Módem & Tiempo & Para qué \\ \midrule
-FSK 300 & 2,5 s & El más lento. Todas las radios con v0.2 o posterior. \\
+FSK 150 & 5 s & En prueba, muy lento. Todas las radios con v0.3 o posterior. \\
+FSK 300 & 2,5 s & Lento. Todas las radios con v0.2 o posterior. \\
 FSK 450 & 1,6 s & Largo alcance. \\
 FSK 700 & 1,1 s & Intermedio. \\
 FFSK 1200 & 0,6 s & \textbf{El de fábrica.} Tonos de audio. \\
 FFSK 2400 & 0,3 s & Tonos de audio, más rápido. \\
 FSK 2400 & 0,3 s & Directa, más rápido. \\
-FSK 4800 & 0,15 s & Experimental: supera lo que documenta el fabricante del chip. \\ \bottomrule
+FSK 4800 & 0,15 s & Experimental: supera lo que documenta el fabricante del chip. \\
+FSK 6300 & 0,12 s & En prueba. Todas las radios con v0.3 o posterior. \\ \bottomrule
 \end{tabularx}
 \end{center}
 La \textbf{FEC} añade 16 bytes y corrige hasta 8 dañados en cada envío. Puede estar puesta en unas radios y en otras no: el receptor lo detecta solo.
@@ -389,7 +391,7 @@ La radio no tiene contraseña y las claves se pueden leer con el cable. \textbf{
 
 % ==================================================================
 \capitulo{La versión HAM}{HAM}
-Para radioaficionados con licencia. Vale todo lo anterior, menos el cifrado y el inversor de voz, que no existen. \textbf{Solo se habla con otras radios HAM}: no lee, confirma ni repite nada de la versión normal, vaya cifrado o no. La v0.2 no se entiende con la HAM v0.1.
+Para radioaficionados con licencia. Vale todo lo anterior, menos el cifrado y el inversor de voz, que no existen. \textbf{Solo se habla con otras radios HAM}: no lee, confirma ni repite nada de la versión normal, vaya cifrado o no. Desde la v0.2 no se entiende con la HAM v0.1.
 
 \subsection{Tu indicativo}
 \begin{pantalla}{ham-indicativo}{\llamada{1}{0}{27}{-9}{27}\llamada{2}{29}{33}{29}{75}}
@@ -465,6 +467,7 @@ No llegan los mensajes & Las dos radios dentro de la mensajería, con la misma v
 Aparece \dice{TX NO PERMITIDA} & La radio no puede transmitir en esa frecuencia. Mira en la web \web{Dónde puede transmitir} y que el \web{Conversor en recepción} esté a 0. \\
 En la principal sale \dice{TX DISABLE} & Lo mismo, o el canal está en AM o USB, donde solo se recibe. Si vienes de EGZUMER, revisa \web{Bandas permitidas}: su lista va en otro orden y puede quedar todo bloqueado. \\
 El mensaje queda con \dice{!} & Nadie lo ha confirmado. Acércate, sube la potencia o usa un módem más lento. \\
+Sale \dice{CANAL OCUPADO} & Alguien usa la frecuencia: el mensaje saldrá al quedar libre. Si sale siempre, sube el silenciador, pero no lo dejes en 0: la radio no notaría que alguien habla. \\
 El PTT solo pita & Estás en la mensajería: \tecla{EXIT} para volver a hablar. \\
 Las teclas no responden & Teclado bloqueado: \tecla{F} larga. \\
 No deja cambiar \dice{Cifrado} & El canal usa una clave AES-256: se cambia desde la web. \\

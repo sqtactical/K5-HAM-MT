@@ -46,7 +46,7 @@ const blank = () => { const e = new Uint8Array(8192).fill(0xff); for (let i = 0x
 
 test("lee, escribe solo lo que cambia, comprueba y nunca toca la calibracion", async () => {
   const radio = blank(), io = fakeRadio(radio), link = new W.Link(io);
-  assert.equal(await link.hello(), "K5-MESH v0.2");
+  assert.equal(await link.hello(), "K5-MESH v0.3");
   const before = await link.readAll(); assert.deepEqual(before, radio);
   const after = before.slice(); W.initMesh(after, rnd); W.putChannel(after, 0, { ...W.blankRecord(), rx: 14550000, off: 0, dir: 0, mod: 0, trx: "", ttx: "C8", bw: 1, pow: 2, sl1: true, sl2: false, name: "Prueba" });
   after.fill(0, 0x1e00);

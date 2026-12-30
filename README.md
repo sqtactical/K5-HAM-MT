@@ -34,7 +34,7 @@ Ana y Luis están demasiado lejos para oírse. La radio de Eva, que está entre 
   </tr>
   <tr>
     <td align="center" valign="top" width="33%"><img src="manual/img/canales.png" alt="7 canales"><br><b>7 canales</b><br><sub>Abiertos o cifrados con AES-256, con una frase o una clave.</sub></td>
-    <td align="center" valign="top" width="33%"><img src="manual/img/modem.png" alt="7 velocidades"><br><b>7 velocidades</b><br><sub>De FSK 300, para llegar lejos, a FSK 4800. Con corrección de errores.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="manual/img/modem.png" alt="9 velocidades"><br><b>9 velocidades</b><br><sub>De FSK 150, para llegar lejos, a FSK 6300. Con corrección de errores.</sub></td>
     <td align="center" valign="top" width="33%"><img src="manual/img/principal.png" alt="Sigue siendo un walkie"><br><b>Sigue siendo un walkie</b><br><sub>Voz, 200 canales, radio FM y seis potencias, de 125 mW a 5 W.</sub></td>
   </tr>
 </table>
@@ -43,11 +43,28 @@ Un mensaje «privado» va con la clave del canal: las demás radios no lo enseñ
 
 No es compatible con LoRa ni con Meshtastic®, porque el UV-K5 no tiene radio LoRa: solo se entiende con otros UV-K5 que lleven K5 MESH.
 
-## Novedades de la v0.2
+## Novedades de la v0.3
+
+**Actualiza si usas canales cifrados:** en la v0.2, un mensaje podía salir sin cifrar si justo antes llegaba otro por un canal abierto.
+
+- **La radio nunca cambia de canal sola.** Avisa con `MENSAJE EN` y el número. Un borrador solo sale por el canal donde se empezó, y en los abiertos se ve `SIN CIFRAR` al escribir.
+- **No pisa a quien habla:** espera hasta 5 minutos y avisa con `CANAL OCUPADO`. Necesita el silenciador (`Sql`) en 1 o más.
+- **Más difícil de engañar** con mensajes grabados y vueltos a emitir.
+- **HAM:** el indicativo sale siempre antes de 10 minutos, aunque haya muchos mensajes en cola.
+- **Dos velocidades en prueba:** FSK 150 y FSK 6300. Aún no se han probado en radios reales.
+- Si el cable se corta al escribir desde la web, se puede repetir sin perder nada.
+
+Se entiende con la v0.2 en las velocidades que ya había.
+
+<details>
+<summary><b>Novedades de la v0.2</b></summary>
+
 
 - **Letra más grande** en los mensajes y al escribir.
 - **FSK 300 fiable**, comprobado entre dos radios reales. A esa velocidad no se entiende con la v0.1.
 - **HAM y normal, dos mallas separadas.** La HAM v0.2 no se entiende con la HAM v0.1.
+
+</details>
 
 ## Descargar
 
@@ -71,6 +88,8 @@ No es compatible con LoRa ni con Meshtastic®, porque el UV-K5 no tiene radio Lo
 </table>
 
 **Son dos mallas independientes: una radio HAM y una normal no se hablan**, ni repiten los mensajes de la otra. Instala la misma versión en todas tus radios; el idioma sí puede ser distinto.
+
+Para comprobar una descarga, compara su SHA-256 con [salida/SHA256SUMS.txt](salida/SHA256SUMS.txt).
 
 ## Configurador web
 
@@ -123,12 +142,14 @@ Tiempo calculado para unos 35 caracteres con corrección de errores:
 
 | Módem | Tiempo | Para qué |
 |---|---|---|
-| FSK 300 | 2,5 s | El más lento. Todas las radios con v0.2 o posterior |
+| FSK 150 | 5 s | En prueba, muy lento. Todas las radios con v0.3 o posterior |
+| FSK 300 | 2,5 s | Lento. Todas las radios con v0.2 o posterior |
 | FSK 450 | 1,6 s | Largo alcance |
 | FSK 700 | 1,1 s | Intermedio |
 | **FFSK 1200** | **0,6 s** | **El de fábrica** |
 | FFSK 2400 y FSK 2400 | 0,3 s | Más rápidos |
 | FSK 4800 | 0,15 s | Experimental |
+| FSK 6300 | 0,12 s | En prueba. Todas las radios con v0.3 o posterior |
 
 </details>
 

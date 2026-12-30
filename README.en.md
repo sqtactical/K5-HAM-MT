@@ -34,7 +34,7 @@ Ann and Luke are too far apart to hear each other. Eve's radio, in between, repe
   </tr>
   <tr>
     <td align="center" valign="top" width="33%"><img src="manual/img/en/canales.png" alt="7 channels"><br><b>7 channels</b><br><sub>Open, or encrypted with AES-256 using a phrase or a key.</sub></td>
-    <td align="center" valign="top" width="33%"><img src="manual/img/en/modem.png" alt="7 speeds"><br><b>7 speeds</b><br><sub>From FSK 300, for range, to FSK 4800. With error correction.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="manual/img/en/modem.png" alt="9 speeds"><br><b>9 speeds</b><br><sub>From FSK 150, for range, to FSK 6300. With error correction.</sub></td>
     <td align="center" valign="top" width="33%"><img src="manual/img/en/principal.png" alt="Still a walkie-talkie"><br><b>Still a walkie-talkie</b><br><sub>Voice, 200 channels, FM radio and six power levels, from 125 mW to 5 W.</sub></td>
   </tr>
 </table>
@@ -43,11 +43,28 @@ A “private” message uses the channel's key: other radios don't show it, but 
 
 It is not compatible with LoRa or Meshtastic®, because the UV-K5 has no LoRa radio: it only talks to other UV-K5s running K5 MESH.
 
-## What's new in v0.2
+## What's new in v0.3
+
+**Update if you use encrypted channels:** in v0.2, a message could go out unencrypted if another one arrived on an open channel just before.
+
+- **The radio never changes channel by itself.** It shows `MESSAGE IN` and the number. A draft can only be sent on the channel where it was started, and open channels show `NOT ENCRYPTED` while you write.
+- **It does not talk over anyone:** it waits for up to 5 minutes and shows `CHANNEL BUSY`. It needs the squelch (`Sql`) at 1 or more.
+- **Harder to fool** with messages that were recorded and sent again.
+- **HAM:** the callsign always goes out within 10 minutes, even with many messages waiting.
+- **Two speeds being tested:** FSK 150 and FSK 6300. They have not been tried on real radios yet.
+- If the cable is cut while writing from the web page, you can repeat it without losing anything.
+
+It works with v0.2 at the speeds that already existed.
+
+<details>
+<summary><b>What's new in v0.2</b></summary>
+
 
 - **Larger text** in messages and while writing.
 - **Reliable FSK 300**, checked between two real radios. At that speed it does not work with v0.1.
 - **HAM and standard are two separate meshes.** HAM v0.2 does not work with HAM v0.1.
+
+</details>
 
 ## Download
 
@@ -71,6 +88,8 @@ It is not compatible with LoRa or Meshtastic®, because the UV-K5 has no LoRa ra
 </table>
 
 **They are two independent meshes: a HAM radio and a standard one do not talk to each other**, nor repeat each other's messages. Install the same version on all your radios; the language can be different.
+
+To check a download, compare its SHA-256 with [salida/SHA256SUMS.txt](salida/SHA256SUMS.txt).
 
 ## Web configurator
 
@@ -123,12 +142,14 @@ Calculated time for about 35 characters with error correction:
 
 | Modem | Time | What for |
 |---|---|---|
-| FSK 300 | 2.5 s | The slowest. Every radio needs v0.2 or later |
+| FSK 150 | 5 s | Being tested, very slow. Every radio needs v0.3 or later |
+| FSK 300 | 2.5 s | Slow. Every radio needs v0.2 or later |
 | FSK 450 | 1.6 s | Long range |
 | FSK 700 | 1.1 s | In between |
 | **FFSK 1200** | **0.6 s** | **The default** |
 | FFSK 2400 and FSK 2400 | 0.3 s | Faster |
 | FSK 4800 | 0.15 s | Experimental |
+| FSK 6300 | 0.12 s | Being tested. Every radio needs v0.3 or later |
 
 </details>
 

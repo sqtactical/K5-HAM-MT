@@ -7,7 +7,7 @@
 \hypersetup{pdftitle={K5 MESH · User manual},pdfauthor={K5 MESH}}
 
 \begin{document}
-\portada{User manual}{standard and HAM v0.2}{Mesh text messaging for the Quansheng UV-K5, and it is still a walkie-talkie\\[3pt]\small\textbf{Experimental version:} first tests done on real radios}
+\portada{User manual}{standard and HAM v0.3}{Mesh text messaging for the Quansheng UV-K5, and it is still a walkie-talkie\\[3pt]\small\textbf{Experimental version:} first tests done on real radios}
 
 \setcounter{page}{2}
 {\renewcommand{\contentsname}{What's inside}\setcounter{tocdepth}{1}\sffamily\tableofcontents}
@@ -87,7 +87,7 @@ Make a backup of \textbf{every} radio: it includes its calibration, which is uni
 \end{enumerate}
 \begin{pantalla}{arranque}{\llamada{1}{104}{45}{137}{45}\llamada{2}{8}{63}{8}{75}\llamada{3}{115}{63}{115}{75}}
 \begin{leyenda}
-  \item Version. The other one says \dice{HAM v0.2}.
+  \item Version. The other one says \dice{HAM v0.3}.
   \item The radio's name. It appears once you have entered messaging for the first time.
   \item Battery.
 \end{leyenda}
@@ -255,10 +255,10 @@ On a channel, \dice{!} does not always mean that nobody has read it: a CLIENT\_M
 \subsection{Writing}
 Press \tecla{M} in the chat. Each key gives several letters, and a \textbf{box shows which one is next}.
 \begin{center}
-\lcd[0.68\linewidth]{editor}{\llamada{1}{0}{19}{-13}{15}\llamada{2}{0}{27}{-13}{29}\llamada{3}{36}{42}{-13}{45}\llamada{4}{65}{36}{141}{28}\llamada{5}{94}{51.5}{141}{48}\llamada{6}{93}{16}{141}{17}\llamada{7}{126}{10}{141}{6}}
+\lcd[0.68\linewidth]{editor}{\llamada{1}{0}{19}{-13}{15}\llamada{2}{0}{27}{-13}{29}\llamada{3}{36}{42}{-13}{45}\llamada{4}{65}{36}{141}{28}\llamada{5}{94}{51.5}{141}{48}\llamada{6}{93}{15.5}{141}{15.5}\llamada{7}{126}{10}{141}{6}}
 \end{center}
 \begin{leyenda}
-  \item \textbf{Recipient}: \dice{ALL} on the channel, or one radio.
+  \item \textbf{Recipient}: \dice{ALL} on the channel, or one radio. \dice{NOT ENCRYPTED}: it is an open channel.
   \item \textbf{Your message}, with the cursor.
   \item The \textbf{key} you are pressing.
   \item \textbf{Chosen letter}, highlighted. Press again to move to the next one.
@@ -366,13 +366,15 @@ ROUTER & Always repeats, and goes first. For a radio somewhere high up. \\ \bott
 \begin{tabularx}{\linewidth}{B{2.6cm} p{1.8cm} L}
 \toprule
 \normalfont Modem & Time & What for \\ \midrule
-FSK 300 & 2.5 s & The slowest. Every radio needs v0.2 or later. \\
+FSK 150 & 5 s & Being tested, very slow. Every radio needs v0.3 or later. \\
+FSK 300 & 2.5 s & Slow. Every radio needs v0.2 or later. \\
 FSK 450 & 1.6 s & Long range. \\
 FSK 700 & 1.1 s & In between. \\
 FFSK 1200 & 0.6 s & \textbf{The default.} Audio tones. \\
 FFSK 2400 & 0.3 s & Audio tones, faster. \\
 FSK 2400 & 0.3 s & Direct, faster. \\
-FSK 4800 & 0.15 s & Experimental: beyond what the chip's maker documents. \\ \bottomrule
+FSK 4800 & 0.15 s & Experimental: beyond what the chip's maker documents. \\
+FSK 6300 & 0.12 s & Being tested. Every radio needs v0.3 or later. \\ \bottomrule
 \end{tabularx}
 \end{center}
 \textbf{FEC} adds 16 bytes and corrects up to 8 damaged ones in each transmission. It can be on in some radios and off in others: the receiver detects it by itself.
@@ -390,7 +392,7 @@ The radio has no password and the keys can be read with the cable. \textbf{If yo
 
 % ==================================================================
 \capitulo{The HAM version}{HAM}
-For licensed radio amateurs. Everything so far applies, except encryption and the voice inverter, which do not exist here. \textbf{It only talks to other HAM radios}: it does not read, confirm or repeat anything from the standard version, encrypted or not. v0.2 does not work with HAM v0.1.
+For licensed radio amateurs. Everything so far applies, except encryption and the voice inverter, which do not exist here. \textbf{It only talks to other HAM radios}: it does not read, confirm or repeat anything from the standard version, encrypted or not. Since v0.2 it does not work with HAM v0.1.
 
 \subsection{Your callsign}
 \begin{pantalla}{ham-indicativo}{\llamada{1}{0}{27}{-9}{27}\llamada{2}{29}{33}{29}{75}}
@@ -466,6 +468,7 @@ Messages do not arrive & Both radios in messaging, with the same version (standa
 \dice{TX NOT ALLOWED} appears & The radio cannot transmit on that frequency. On the web page, look at \web{Where it can transmit} and check that \web{Receive converter} is 0. \\
 The main screen shows \dice{TX DISABLE} & The same, or the channel is in AM or USB, which only receive. If you come from EGZUMER, check \web{Allowed bands}: its list is in a different order and everything may end up blocked. \\
 The message stays at \dice{!} & Nobody has confirmed it. Move closer, raise the power or use a slower modem. \\
+\dice{CHANNEL BUSY} appears & Someone is using the frequency: the message will go out when it is free. If it never clears, raise the squelch, but don't leave it at 0: the radio would not notice someone talking. \\
 The PTT only beeps & You are in messaging: \tecla{EXIT} to go back to talking. \\
 The keys do not respond & Keypad locked: long \tecla{F}. \\
 \dice{Encryption} cannot be changed & The channel uses an AES-256 key: change it on the web page. \\
