@@ -3,7 +3,8 @@
 Mensajería de texto en malla, al estilo Meshtastic, para el Quansheng UV-K5 **V1** (procesador DP32G030).
 Parte del firmware de kamilsss655. No es compatible con LoRa ni con nodos Meshtastic.
 
-**Estado: experimental. Probado en emulador; nunca en una radio real.**
+**Estado: experimental.** Los mensajes han funcionado entre dos UV-K5 V1 reales (bootloader 2.00.06). La versión HAM y el
+reenvío entre tres radios solo se han probado en el emulador.
 
 El [manual de usuario](../manual/manual.pdf) lo explica todo con pantallas, para las dos versiones. Se regenera con `python manual/generar.py`.
 
@@ -28,6 +29,17 @@ Hay firmware, web y manual en español y en inglés:
 2. Guarda una copia de la EEPROM de **cada** radio con `web/programador.html` (Chrome o Edge). Incluye su calibración.
 3. Instala una de las dos versiones con tu programa habitual: `salida/firmware.packed.bin` (normal, con cifrado) o
    `salida/firmware-ham.packed.bin` (radioaficionados, sin cifrado).
+
+Para entrar en modo de instalación con algunos cables hay que encender con PTT **sin el cable** y enchufarlo después.
+
+**Si vienes de EGZUMER, revisa `F Lock`** (en la web, «Bandas permitidas»). Las dos listas no coinciden a partir del séptimo valor:
+
+| Valor guardado | En EGZUMER | En K5 MESH |
+|---|---|---|
+| 6 | No transmite | Solo PMR446 |
+| 7 | Transmite en todas | No transmite |
+
+En la radio se cambia encendiéndola con PTT y el botón lateral de arriba pulsados: aparece `F Lock` al final del menú.
 
 La configuración de la malla ocupa la zona de contactos DTMF de la EEPROM (0x1C00-0x1DFF) y borra los que hubiera.
 
@@ -157,13 +169,16 @@ Tiempo en el aire de un mensaje de unos 35 caracteres con FEC, calculado:
 
 | Módem | Tiempo aprox. | Notas |
 |---|---|---|
-| FSK 300 | 2,5 s | Experimental |
+| FSK 300 | 2,5 s | Usa el mezclador de bits del chip: no se entiende con la v0.1 a esta velocidad |
 | FSK 450 | 1,6 s | Largo alcance |
 | FSK 700 | 1,1 s | |
 | FFSK 1200 | 0,6 s | Por defecto. Tonos de audio 1200/1800 |
 | FFSK 2400 | 0,3 s | Tonos de audio 1200/2400 |
 | FSK 2400 | 0,3 s | FSK directa |
 | FSK 4800 | 0,15 s | Experimental: supera lo que documenta el fabricante |
+
+A 300 baudios, sin el mezclador (`REG_59<13>`), hasta 44 bits iguales seguidos dejaban la señal quieta unos 150 ms y se perdían
+tramas entre radios reales. También se probó FFSK a 600 baudios con el modo 1200/1800 del chip: transmite, pero no recibe.
 
 Todas las radios deben usar el mismo módem. Los dos de 2400 siguen la nota de aplicación del BK4819, pero hay que
 comprobar en radios reales cuál funciona mejor.

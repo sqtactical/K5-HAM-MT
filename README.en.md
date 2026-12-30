@@ -14,7 +14,7 @@
 **K5 MESH turns a Quansheng UV-K5 into a text messenger that needs no coverage, internet or phone.** Radios pass messages on to each other, in the style of Meshtastic, and they are still walkie-talkies.
 
 > [!WARNING]
-> **It has been tested in an emulator, never yet on a real radio.** Save a backup before installing it. It is only for the UV-K5 **V1**: on a V2 or V3 it may leave the radio unusable.
+> **It is experimental.** Messages already work between two real UV-K5 V1 radios, but the HAM version and relaying between three radios have only been tested in an emulator. Save a backup before installing it. It is only for the UV-K5 **V1**: on a V2 or V3 it may leave the radio unusable.
 
 ## How it works
 
@@ -78,10 +78,12 @@ It is a file you open on your computer, [web/programador.html](web/programador.h
 
 1. **Download** the repository as [this ZIP](https://github.com/sqtactical/K5-MESH/archive/refs/heads/main.zip) and unzip it.
 2. **Save a backup.** Open `web/programador.html`, connect the radio with its cable, and press *Connect and read* and then *Backup*. It includes that radio's calibration, which is unique.
-3. **Install.** Switch the radio on while holding PTT and load an `-en.packed.bin` file from the `salida` folder with your usual UV-K5 flashing program.
+3. **Install.** With the cable unplugged, switch the radio on while holding PTT; the screen stays off. Plug in the cable and load an `-en.packed.bin` file from the `salida` folder with your usual UV-K5 flashing program.
 4. **Enter messaging:** <kbd>F</kbd> and then <kbd>M</kbd>. Set all the radios to the same frequency.
 
 Messaging uses the memory area of the DTMF contacts and erases any that are there. The radio channels are kept.
+
+Coming from EGZUMER and seeing `TX DISABLE`? Check *Allowed bands* in the configurator: its list is in a different order and everything may end up blocked.
 
 ## Cheat sheet
 
@@ -115,7 +117,7 @@ Calculated time for about 35 characters with error correction:
 
 | Modem | Time | What for |
 |---|---|---|
-| FSK 300 | 2.5 s | Experimental |
+| FSK 300 | 2.5 s | The slowest. Every radio needs v0.2 or later |
 | FSK 450 | 1.6 s | Long range |
 | FSK 700 | 1.1 s | In between |
 | **FFSK 1200** | **0.6 s** | **The default** |

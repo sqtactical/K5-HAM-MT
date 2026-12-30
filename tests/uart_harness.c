@@ -20,7 +20,7 @@ NAKED void EEPROM_WriteBuffer(uint16_t a U, const void *p U, const bool safe U) 
 NAKED void UART_Send(const void *p U, uint32_t n U) { __asm volatile("svc 20\n bx lr"); }
 
 uint8_t UART_DMA_Buffer[256];
-const char Version[] = "K5-MESH v0.1";
+const char Version[] = "K5-MESH v0.2";
 EEPROM_Config_t gEeprom;
 FUNCTION_Type_t gCurrentFunction;
 volatile uint8_t gSerialConfigCountDown_500ms;

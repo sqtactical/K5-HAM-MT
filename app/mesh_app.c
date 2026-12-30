@@ -50,7 +50,7 @@ const char *const gMeshKeys[10] = {
 static const char *const role_names[]  = { "CLIENT", "CLIENT_MUTE", "ROUTER" };
 static const char *const hop_names[]   = { "1", "2", "3", "4", "5", "6", "7" };
 static const char *const power_names[] = { "VFO", "EL 125mW", "UL 250mW", "VL 500mW", "L 1W", "M 2.5W", "H 5W" };
-static const char *const modem_names[] = { "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800", "FFSK 600" };
+static const char *const modem_names[] = { "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800" };
 
 #ifdef ENABLE_HAM
 	#define NAME_LABEL L("Indicativo", "Callsign")
@@ -85,8 +85,7 @@ static const struct { uint16_t bps, reg72, reg58; } modems[MESH_MODEM_COUNT] = {
 	{ 1200, 12389, REG58(1, 7, 1) },    // FFSK 1200/1800
 	{ 2400, 24778, REG58(3, 4, 4) },    // FFSK 1200/2400
 	{ 2400, 24778, REG58(0, 0, 4) },    // FSK directa
-	{ 4800, 49557, REG58(0, 0, 4) },    // por encima de lo que documenta el fabricante
-	{  600,  6195, REG58(1, 7, 1) }     // en prueba: el modo 1200/1800 a la mitad, con tonos 600/900
+	{ 4800, 49557, REG58(0, 0, 4) }     // por encima de lo que documenta el fabricante
 };
 
 static uint8_t  rx_buf[AIR_MAX];

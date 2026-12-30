@@ -7,7 +7,7 @@
 \hypersetup{pdftitle={K5 MESH · User manual},pdfauthor={K5 MESH}}
 
 \begin{document}
-\portada{User manual}{standard and HAM v0.1}{Mesh text messaging for the Quansheng UV-K5, and it is still a walkie-talkie\\[3pt]\small\textbf{Experimental version:} tested in an emulator, not yet on a real radio}
+\portada{User manual}{standard and HAM v0.2}{Mesh text messaging for the Quansheng UV-K5, and it is still a walkie-talkie\\[3pt]\small\textbf{Experimental version:} first tests done on real radios}
 
 \setcounter{page}{2}
 {\renewcommand{\contentsname}{What's inside}\setcounter{tocdepth}{1}\sffamily\tableofcontents}
@@ -80,14 +80,14 @@ Make a backup of \textbf{every} radio: it includes its calibration, which is uni
 \clearpage
 \subsection{2. Installation}
 \begin{enumerate}
-  \item Switch the radio off. Hold \tecla{PTT} while you switch it on: the flashlight stays lit and the screen stays blank.
-  \item Plug in the cable and open your UV-K5 flashing program.
+  \item Switch the radio off and \textbf{unplug the cable}. Hold \tecla{PTT} while you switch it on: the screen stays off.
+  \item Now plug the cable all the way in and open your UV-K5 flashing program.
   \item Choose \texttt{salida/firmware-en.packed.bin} or \texttt{salida/firmware-ham-en.packed.bin} and install it.
   \item When it finishes, switch off and on again. You should see this screen:
 \end{enumerate}
 \begin{pantalla}{arranque}{\llamada{1}{104}{45}{137}{45}\llamada{2}{8}{63}{8}{75}\llamada{3}{115}{63}{115}{75}}
 \begin{leyenda}
-  \item Version. The other one says \dice{HAM v0.1}.
+  \item Version. The other one says \dice{HAM v0.2}.
   \item The radio's name. It appears once you have entered messaging for the first time.
   \item Battery.
 \end{leyenda}
@@ -227,7 +227,7 @@ neither receives messages nor forwards them.
 
 \subsection{The chat}
 \begin{center}
-\lcd[0.68\linewidth]{chat}{\llamada{1}{0}{10}{-13}{5}\llamada{2}{108.7}{8}{108.7}{-11}\llamada{3}{127}{10}{141}{10}\llamada{4}{0}{26}{-13}{24}\llamada{5}{0}{33}{-13}{36}\llamada{6}{0}{47}{-13}{49}\llamada{7}{60}{63}{60}{75}}
+\lcd[0.68\linewidth]{chat}{\llamada{1}{0}{10}{-13}{5}\llamada{2}{108.7}{8}{108.7}{-11}\llamada{3}{127}{10}{141}{10}\llamada{4}{72}{48}{141}{44}\llamada{5}{0}{38}{-13}{34}\llamada{6}{0}{47}{-13}{49}\llamada{7}{60}{63}{60}{75}}
 \end{center}
 \begin{leyenda}
   \item \textbf{Channel} and its name. The \dice{*} means it is encrypted.
@@ -366,7 +366,7 @@ ROUTER & Always repeats, and goes first. For a radio somewhere high up. \\ \bott
 \begin{tabularx}{\linewidth}{B{2.6cm} p{1.8cm} L}
 \toprule
 \normalfont Modem & Time & What for \\ \midrule
-FSK 300 & 2.5 s & Experimental, the slowest. \\
+FSK 300 & 2.5 s & The slowest. Every radio needs v0.2 or later. \\
 FSK 450 & 1.6 s & Long range. \\
 FSK 700 & 1.1 s & In between. \\
 FFSK 1200 & 0.6 s & \textbf{The default.} Audio tones. \\
@@ -464,7 +464,7 @@ It goes into the microphone connector, the two-plug Kenwood type.
 \normalfont What happens & Try this \\ \midrule
 Messages do not arrive & Both radios in messaging, with the same frequency, the same modem and the same channel. If it is encrypted, the same phrase or key. \\
 \dice{TX NOT ALLOWED} appears & The radio cannot transmit on that frequency. On the web page, look at \web{Where it can transmit} and check that \web{Receive converter} is 0. \\
-The main screen shows \dice{TX DISABLE} & The same, or the channel is in AM or USB, which only receive. \\
+The main screen shows \dice{TX DISABLE} & The same, or the channel is in AM or USB, which only receive. If you come from EGZUMER, check \web{Allowed bands}: its list is in a different order and everything may end up blocked. \\
 The message stays at \dice{!} & Nobody has confirmed it. Move closer, raise the power or use a slower modem. \\
 The PTT only beeps & You are in messaging: \tecla{EXIT} to go back to talking. \\
 The keys do not respond & Keypad locked: long \tecla{F}. \\
@@ -475,7 +475,7 @@ It does not switch on after installing & Go back to flashing mode (\tecla{PTT} w
 \end{tabularx}
 \end{center}
 \begin{nota}
-The firmware is \textbf{still being tested} and has not been used on a real radio yet. Do not rely on it in an emergency: call \textbf{112} or your local emergency number.
+The firmware is \textbf{still being tested} and has seen little use on real radios. Do not rely on it in an emergency: call \textbf{112} or your local emergency number.
 \end{nota}
 
 % ==================================================================

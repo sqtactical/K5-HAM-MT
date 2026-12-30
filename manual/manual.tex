@@ -9,7 +9,7 @@
 
 \begin{document}
 % ================================================================== portada: la pantalla de arranque
-\portada{Manual de usuario}{normal y HAM v0.1}{Mensajes de texto en malla para el Quansheng UV-K5, sin perder el walkie\\[3pt]\small\textbf{Versión experimental:} probada en un emulador, todavía no en una radio real}
+\portada{Manual de usuario}{normal y HAM v0.2}{Mensajes de texto en malla para el Quansheng UV-K5, sin perder el walkie\\[3pt]\small\textbf{Versión experimental:} con las primeras pruebas en radios reales}
 
 \setcounter{page}{2}
 {\renewcommand{\contentsname}{Qué hay dentro}\setcounter{tocdepth}{1}\sffamily\tableofcontents}
@@ -82,14 +82,14 @@ Haz una copia de \textbf{cada} radio: incluye su calibración, que es única.
 \clearpage
 \subsection{2. Instalación}
 \begin{enumerate}
-  \item Apaga la radio. Mantén pulsado \tecla{PTT} mientras la enciendes: la linterna se queda encendida y la pantalla, vacía.
-  \item Enchufa el cable y abre tu programa de instalación para UV-K5.
+  \item Apaga la radio y \textbf{quita el cable}. Mantén pulsado \tecla{PTT} mientras la enciendes: la pantalla se queda apagada.
+  \item Ahora sí, enchufa el cable hasta el fondo y abre tu programa de instalación para UV-K5.
   \item Elige \texttt{salida/firmware.packed.bin} o \texttt{salida/firmware-ham.packed.bin} e instálalo.
   \item Al terminar, apaga y enciende. Tiene que salir esta pantalla:
 \end{enumerate}
 \begin{pantalla}{arranque}{\llamada{1}{104}{45}{137}{45}\llamada{2}{8}{63}{8}{75}\llamada{3}{115}{63}{115}{75}}
 \begin{leyenda}
-  \item Versión. En la otra pone \dice{HAM v0.1}.
+  \item Versión. En la otra pone \dice{HAM v0.2}.
   \item Nombre de la radio. Sale después de entrar una vez en la mensajería.
   \item Batería.
 \end{leyenda}
@@ -230,7 +230,7 @@ recibe mensajes ni los reenvía.
 
 \subsection{El chat}
 \begin{center}
-\lcd[0.68\linewidth]{chat}{\llamada{1}{0}{10}{-13}{5}\llamada{2}{108.7}{8}{108.7}{-11}\llamada{3}{127}{10}{141}{10}\llamada{4}{0}{26}{-13}{24}\llamada{5}{0}{33}{-13}{36}\llamada{6}{0}{47}{-13}{49}\llamada{7}{60}{63}{60}{75}}
+\lcd[0.68\linewidth]{chat}{\llamada{1}{0}{10}{-13}{5}\llamada{2}{108.7}{8}{108.7}{-11}\llamada{3}{127}{10}{141}{10}\llamada{4}{72}{48}{141}{44}\llamada{5}{0}{38}{-13}{34}\llamada{6}{0}{47}{-13}{49}\llamada{7}{60}{63}{60}{75}}
 \end{center}
 \begin{leyenda}
   \item \textbf{Canal} y su nombre. El \dice{*} indica que va cifrado.
@@ -365,7 +365,7 @@ Con que \textbf{una radio bien situada} sea ROUTER suele bastar. Muchas a la vez
 \begin{tabularx}{\linewidth}{B{2.6cm} p{1.8cm} L}
 \toprule
 \normalfont Módem & Tiempo & Para qué \\ \midrule
-FSK 300 & 2,5 s & Experimental, el más lento. \\
+FSK 300 & 2,5 s & El más lento. Todas las radios con v0.2 o posterior. \\
 FSK 450 & 1,6 s & Largo alcance. \\
 FSK 700 & 1,1 s & Intermedio. \\
 FFSK 1200 & 0,6 s & \textbf{El de fábrica.} Tonos de audio. \\
@@ -463,7 +463,7 @@ Va en el conector de micrófono, tipo Kenwood de dos clavijas.
 \normalfont Qué pasa & Prueba esto \\ \midrule
 No llegan los mensajes & Las dos radios dentro de la mensajería, con la misma frecuencia, el mismo módem y el mismo canal. Si va cifrado, la misma frase o clave. \\
 Aparece \dice{TX NO PERMITIDA} & La radio no puede transmitir en esa frecuencia. Mira en la web \web{Dónde puede transmitir} y que el \web{Conversor en recepción} esté a 0. \\
-En la principal sale \dice{TX DISABLE} & Lo mismo, o el canal está en AM o USB, donde solo se recibe. \\
+En la principal sale \dice{TX DISABLE} & Lo mismo, o el canal está en AM o USB, donde solo se recibe. Si vienes de EGZUMER, revisa \web{Bandas permitidas}: su lista va en otro orden y puede quedar todo bloqueado. \\
 El mensaje queda con \dice{!} & Nadie lo ha confirmado. Acércate, sube la potencia o usa un módem más lento. \\
 El PTT solo pita & Estás en la mensajería: \tecla{EXIT} para volver a hablar. \\
 Las teclas no responden & Teclado bloqueado: \tecla{F} larga. \\
@@ -474,7 +474,7 @@ No enciende tras instalar & Vuelve al modo de instalación (\tecla{PTT} al encen
 \end{tabularx}
 \end{center}
 \begin{nota}
-El firmware está \textbf{en fase de pruebas} y aún no se ha usado en una radio real. No dependas de él en una emergencia: llama al \textbf{112}.
+El firmware está \textbf{en fase de pruebas} y se ha usado poco en radios reales. No dependas de él en una emergencia: llama al \textbf{112}.
 \end{nota}
 
 % ==================================================================
