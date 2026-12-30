@@ -11,7 +11,7 @@
 
 <p align="center"><a href="#download"><b>Download</b></a> · <a href="#install"><b>Install</b></a> · <a href="manual/manual-en.pdf"><b>PDF manual</b></a> · <a href="#web-configurator"><b>Configurator</b></a> · <a href="docs/guia.md"><b>Technical guide (Spanish)</b></a></p>
 
-**K5 MESH turns a Quansheng UV-K5 into a text messenger that needs no coverage, internet or phone.** Radios form a mesh and pass messages on to each other, so they reach further than a single one. And they are still walkie-talkies.
+**K5 MESH turns a Quansheng UV-K5 into a text messenger that needs no coverage, internet or phone.** Radios form a mesh, in the style of Meshtastic®, and pass messages on to each other, so they reach further than a single one. And they are still walkie-talkies.
 
 > [!WARNING]
 > **It is experimental.** Messages already work between two real UV-K5 V1 radios, but the HAM version and relaying between three radios have only been tested in an emulator. Save a backup before installing it. It is only for the UV-K5 **V1**: on a V2 or V3 it may leave the radio unusable.

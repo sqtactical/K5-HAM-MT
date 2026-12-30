@@ -11,7 +11,7 @@
 
 <p align="center"><a href="#descargar"><b>Descargar</b></a> · <a href="#instalar"><b>Instalar</b></a> · <a href="manual/manual.pdf"><b>Manual en PDF</b></a> · <a href="#configurador-web"><b>Configurador</b></a> · <a href="docs/guia.md"><b>Guía técnica</b></a></p>
 
-**K5 MESH convierte un Quansheng UV-K5 en un mensajero de texto sin cobertura, internet ni teléfono.** Las radios forman una malla y se pasan los mensajes unas a otras, así que llegan más lejos que una sola. Y siguen siendo walkies.
+**K5 MESH convierte un Quansheng UV-K5 en un mensajero de texto sin cobertura, internet ni teléfono.** Las radios forman una malla, al estilo de Meshtastic®, y se pasan los mensajes unas a otras, así que llegan más lejos que una sola. Y siguen siendo walkies.
 
 > [!WARNING]
 > **Es experimental.** Los mensajes ya han funcionado entre dos UV-K5 V1 reales, pero la versión HAM y el reenvío entre tres radios solo se han probado en un emulador. Guarda una copia de seguridad antes de instalarlo. Solo vale para el UV-K5 **V1**: en una V2 o V3 puede dejar la radio inservible.
