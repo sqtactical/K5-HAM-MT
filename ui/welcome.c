@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -26,6 +28,9 @@
 #include "settings.h"
 #include "misc.h"
 #include "ui/helper.h"
+#ifdef ENABLE_MESH
+	#include "ui/mesh.h"
+#endif
 #include "ui/welcome.h"
 #include "ui/status.h"
 #include "version.h"
@@ -44,9 +49,11 @@ void UI_DisplayReleaseKeys(void)
 
 void UI_DisplayWelcome(void)
 {
+#ifndef ENABLE_MESH
 	char WelcomeString0[16];
 	char WelcomeString1[16];
-	
+#endif
+
 	memset(gStatusLine,  0, sizeof(gStatusLine));
 	memset(gFrameBuffer, 0, sizeof(gFrameBuffer));
 
@@ -60,6 +67,13 @@ void UI_DisplayWelcome(void)
 		ST7565_FillScreen(0xFF);
 	}
 	else
+#ifdef ENABLE_MESH
+	{
+		UI_DrawBoot();
+		ST7565_BlitStatusLine();  // blank status line
+		ST7565_BlitFullScreen();
+	}
+#else
 	{
 		memset(WelcomeString0, 0, sizeof(WelcomeString0));
 		memset(WelcomeString1, 0, sizeof(WelcomeString1));
@@ -85,5 +99,5 @@ void UI_DisplayWelcome(void)
 		ST7565_BlitStatusLine();  // blank status line
 		ST7565_BlitFullScreen();
 	}
+#endif
 }
-

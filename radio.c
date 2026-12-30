@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -38,6 +40,12 @@
 #include "settings.h"
 #include "ui/menu.h"
 #include "board.h"
+#ifdef ENABLE_MESH
+	#include "app/mesh_app.h"
+#endif
+#ifdef ENABLE_HAM
+	#include "app/ham.h"
+#endif
 #ifdef ENABLE_MESSENGER
 	#include "app/messenger.h"
 #endif
@@ -128,7 +136,7 @@ void RADIO_InitInfo(VFO_Info_t *pInfo, const uint8_t ChannelSave, const uint32_t
 	pInfo->StepFrequency            = gStepFrequencyTable[pInfo->STEP_SETTING];
 	pInfo->CHANNEL_SAVE             = ChannelSave;
 	pInfo->FrequencyReverse         = false;
-	pInfo->OUTPUT_POWER             = OUTPUT_POWER_LOW;
+	pInfo->OUTPUT_POWER             = OUTPUT_POWER_500MW;
 	pInfo->freq_config_RX.Frequency = Frequency;
 	pInfo->freq_config_TX.Frequency = Frequency;
 	pInfo->pRX                      = &pInfo->freq_config_RX;
@@ -253,7 +261,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
 		pVfo->StepFrequency = gStepFrequencyTable[tmp];
 
 		tmp = data[7];
-		if (tmp > (ARRAY_SIZE(gSubMenu_SCRAMBLER) - 1))
+		if (tmp > 10)	// opciones de gSubMenu_SCRAMBLER
 			tmp = 0;
 		pVfo->SCRAMBLING_TYPE = tmp;
 
@@ -308,7 +316,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
 		{
 			pVfo->FrequencyReverse  = false;
 			pVfo->CHANNEL_BANDWIDTH = BK4819_FILTER_BW_WIDE;
-			pVfo->OUTPUT_POWER      = OUTPUT_POWER_LOW;
+			pVfo->OUTPUT_POWER      = OUTPUT_POWER_500MW;
 			pVfo->BUSY_CHANNEL_LOCK = false;
 		}
 		else
@@ -316,7 +324,11 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
 			const uint8_t d4 = data[4];
 			pVfo->FrequencyReverse  = !!((d4 >> 0) & 1u);
 			pVfo->CHANNEL_BANDWIDTH = !!((d4 >> 1) & 1u);
-			pVfo->OUTPUT_POWER      =   ((d4 >> 2) & 3u);
+			// 0, 1 y 2 son los LOW, MID y HIGH de siempre; el bit 7 estaba libre
+			static const uint8_t levels[8] = {
+				OUTPUT_POWER_500MW, OUTPUT_POWER_2W5, OUTPUT_POWER_5W, OUTPUT_POWER_1W,
+				OUTPUT_POWER_125MW, OUTPUT_POWER_250MW, OUTPUT_POWER_500MW, OUTPUT_POWER_500MW };
+			pVfo->OUTPUT_POWER      = levels[((d4 >> 2) & 3u) | ((d4 >> 5) & 4u)];
 			pVfo->BUSY_CHANNEL_LOCK = !!((d4 >> 4) & 1u);
 			if(pVfo->CHANNEL_BANDWIDTH != BK4819_FILTER_BW_WIDE)
 				pVfo->CHANNEL_BANDWIDTH = ((d4 >> 5) & 3u) + 1;
@@ -503,17 +515,13 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
 	
 	Band = FREQUENCY_GetBand(pInfo->pTX->Frequency);
 
-	EEPROM_ReadBuffer(0x1ED0 + (Band * 16) + (pInfo->OUTPUT_POWER * 3), Txp, 3);
+	// Partes de 128 de la calibracion LOW de esta radio (de MID para 2,5 W, y HIGH tal cual para 5 W).
+	// Proporciones de F4HWN: 4/19, 4/13, 4/10 y 4/7. MID entero son unos 3 W y 3/4 unos 2 W: 7/8
+	static const uint8_t scale[OUTPUT_POWER_COUNT] = { 27, 39, 51, 73, 112, 128 };
+	const unsigned int power = pInfo->OUTPUT_POWER;
+	const unsigned int cal   = (power <= OUTPUT_POWER_1W) ? 0 : power - OUTPUT_POWER_1W;
 
-
-#ifdef ENABLE_REDUCE_LOW_POWER
-	// make low even lower
-	if (pInfo->OUTPUT_POWER == OUTPUT_POWER_LOW) {
-		Txp[0] /= 3;
-		Txp[1] /= 3;
-		Txp[2] /= 3;
-	}
-#endif
+	EEPROM_ReadBuffer(0x1ED0 + (Band * 16) + (cal * 3), Txp, 3);
 
 	pInfo->TXP_CalculatedSetting = FREQUENCY_CalculateOutputPower(
 		Txp[0],
@@ -522,7 +530,7 @@ void RADIO_ConfigureSquelchAndOutputPower(VFO_Info_t *pInfo)
 		 frequencyBandTable[Band].lower,
 		(frequencyBandTable[Band].lower + frequencyBandTable[Band].upper) / 2,
 		 frequencyBandTable[Band].upper,
-		pInfo->pTX->Frequency);
+		pInfo->pTX->Frequency) * scale[power] / 128;
 
 	// *******************************
 }
@@ -613,6 +621,10 @@ void RADIO_SetupRegisters(bool switchToForeground)
 	#else
 		Frequency = gRxVfo->pRX->Frequency + gEeprom.RX_OFFSET;
 	#endif
+	#ifdef ENABLE_HAM
+		if (HAM_CwOn() && gRxVfo->Modulation == MODULATION_USB)
+			Frequency -= 70;	// 700 Hz por debajo, para oir como tono una portadora en la frecuencia marcada
+	#endif
 	BK4819_SetFrequency(Frequency);
 
 	BK4819_SetupSquelch(
@@ -680,7 +692,7 @@ void RADIO_SetupRegisters(bool switchToForeground)
 					break;
 			}
 
-			if (gRxVfo->SCRAMBLING_TYPE > 0 && gSetting_ScrambleEnable)
+			if (gRxVfo->SCRAMBLING_TYPE > 0 && SCRAMBLER_ALLOWED)
 				BK4819_EnableScramble(gRxVfo->SCRAMBLING_TYPE - 1);
 			else
 				BK4819_DisableScramble();
@@ -747,6 +759,16 @@ void RADIO_SetupRegisters(bool switchToForeground)
 	#endif
 
 	// enable/disable BK4819 selected interrupts
+
+	#ifdef ENABLE_MESH
+		if (MESHAPP_IsActive())
+		{
+			BK4819_DisableDTMF();
+			MESHAPP_EnableRx();
+			InterruptMask = BK4819_REG_3F_SQUELCH_FOUND | BK4819_REG_3F_SQUELCH_LOST | BK4819_REG_3F_FSK_RX_SYNC |
+				BK4819_REG_3F_FSK_RX_FINISHED | BK4819_REG_3F_FSK_FIFO_ALMOST_FULL | BK4819_REG_3F_FSK_TX_FINISHED;
+		}
+	#endif
 
 	#ifdef ENABLE_MESSENGER
 		if(gEeprom.MESSENGER_CONFIG.data.receive)
@@ -958,7 +980,11 @@ void RADIO_PrepareTX(void)
 	#endif
 	{
 		#ifndef ENABLE_TX_WHEN_AM
-			if (gCurrentVfo->Modulation != MODULATION_FM)
+			if (gCurrentVfo->Modulation != MODULATION_FM
+#ifdef ENABLE_HAM
+				&& !(gCwKeying && gCurrentVfo->Modulation == MODULATION_USB)
+#endif
+			)
 			{	// not allowed to TX if in AM mode
 				State = VFO_STATE_TX_DISABLE;
 			}

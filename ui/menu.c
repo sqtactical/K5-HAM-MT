@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -55,7 +57,9 @@ const t_menu_item MenuList[] =
 	{"TxODir", VOICE_ID_TX_OFFSET_FREQUENCY_DIRECTION, MENU_SFT_D         }, // was "SFT_D"
 	{"TxOffs", VOICE_ID_TX_OFFSET_FREQUENCY,           MENU_OFFSET        }, // was "OFFSET"
 	{"RxOffs", VOICE_ID_INVALID,                       MENU_RX_OFFSET     },
+#ifndef ENABLE_HAM
 	{"Scramb", VOICE_ID_SCRAMBLER_ON,                  MENU_SCR           }, // was "SCR"
+#endif
 	{"BusyCL", VOICE_ID_BUSY_LOCKOUT,                  MENU_BCL           }, // was "BCL"
 	{"Compnd", VOICE_ID_INVALID,                       MENU_COMPAND       },
 	{"Demodu", VOICE_ID_INVALID,                       MENU_AM            }, // was "AM"
@@ -90,6 +94,10 @@ const t_menu_item MenuList[] =
 	{"Voice",  VOICE_ID_VOICE_PROMPT,                  MENU_VOICE         },
 #endif
 	{"Roger",  VOICE_ID_INVALID,                       MENU_ROGER         },
+#ifdef ENABLE_HAM
+	{"CW",     VOICE_ID_INVALID,                       MENU_CW            },
+	{"CW WPM", VOICE_ID_INVALID,                       MENU_CW_WPM        },
+#endif
 	{"SqTone", VOICE_ID_INVALID,                       MENU_SQL_TONE      }, // squelch tail tone used for RX/TX
 	{"1 Call", VOICE_ID_INVALID,                       MENU_1_CALL        },
 #ifdef ENABLE_ALARM
@@ -134,7 +142,9 @@ const t_menu_item MenuList[] =
 	{"Tx 350", VOICE_ID_INVALID,                       MENU_350TX         }, // was "350TX"
 	{"Tx 500", VOICE_ID_INVALID,                       MENU_500TX         }, // was "500TX"
 	{"350 En", VOICE_ID_INVALID,                       MENU_350EN         }, // was "350EN"
+#ifndef ENABLE_HAM
 	{"ScraEn", VOICE_ID_INVALID,                       MENU_SCREN         }, // was "SCREN"
+#endif
 #ifdef ENABLE_F_CAL_MENU
 	{"FrCali", VOICE_ID_INVALID,                       MENU_F_CALI        }, // reference xtal calibration
 #endif
@@ -157,11 +167,14 @@ const int VFO_ONLY_SETTINGS[] = {};
 
 const uint8_t FIRST_HIDDEN_MENU_ITEM = MENU_F_LOCK;
 
-const char gSubMenu_TXP[][5] =
+const char gSubMenu_TXP[OUTPUT_POWER_COUNT][9] =
 {
-	"LOW",
-	"MID",
-	"HIGH"
+	"EL\n125mW",
+	"UL\n250mW",
+	"VL\n500mW",
+	"L\n1W",
+	"M\n2.5W",
+	"H\n5W"
 };
 
 const char gSubMenu_SFT_D[][4] =
@@ -288,8 +301,18 @@ const char gSubMenu_ROGER[][6] =
 {
 	"OFF",
 	"ROGER",
-	"MDC"
+	"MDC",
 };
+
+#ifdef ENABLE_HAM
+const char gSubMenu_CW[][8] =
+{
+	"OFF",
+	"PTT",
+	"PADDLE",
+	"PAD INV"
+};
+#endif
 
 const char gSubMenu_RESET[][4] =
 {
@@ -342,6 +365,7 @@ const char gSubMenu_BATTYP[][9] =
 	"2200mAh"
 };
 
+#ifndef ENABLE_HAM
 const char gSubMenu_SCRAMBLER[][7] =
 {
 	"OFF",
@@ -356,6 +380,7 @@ const char gSubMenu_SCRAMBLER[][7] =
 	"3400Hz",
 	"3500Hz"
 };
+#endif
 
 const t_sidefunction SIDEFUNCTIONS[] =
 {
@@ -381,7 +406,13 @@ const t_sidefunction SIDEFUNCTIONS[] =
 	{"VFO/MR",			ACTION_OPT_VFO_MR},
 	{"SWITCH\nDEMODUL",	ACTION_OPT_SWITCH_DEMODUL},
 	{"SWITCH\nBANDWID",	ACTION_OPT_BANDWIDTH},
+#ifdef ENABLE_SPECTRUM
 	{"SPECTRUM",		ACTION_OPT_SPECTRUM},
+#endif
+#ifdef ENABLE_HAM
+	{"SCOPE",			ACTION_OPT_SPECTRUM},
+	{"CW",				ACTION_OPT_CW},
+#endif
 #ifdef ENABLE_BLMIN_TMP_OFF
 	{"BLMIN\nTMP OFF",  ACTION_OPT_BLMIN_TMP_OFF}, 		//BackLight Minimum Temporay OFF
 #endif
@@ -523,6 +554,9 @@ void UI_DisplayMenu(void)
 	{
 		switch (UI_MENU_GetCurrentMenuId())
 		{
+#ifdef ENABLE_HAM
+			case MENU_CW_WPM:
+#endif
 			case MENU_SQL:
 				sprintf(String, "%d", gSubMenuSelection);
 				break;
@@ -615,6 +649,7 @@ void UI_DisplayMenu(void)
 				strcpy(String, bwNames[gSubMenuSelection]);
 				break;
 
+#ifndef ENABLE_HAM
 			case MENU_SCR:
 				strcpy(String, gSubMenu_SCRAMBLER[gSubMenuSelection]);
 				#if 1
@@ -624,6 +659,7 @@ void UI_DisplayMenu(void)
 						BK4819_DisableScramble();
 				#endif
 				break;
+#endif
 
 			#ifdef ENABLE_VOX
 				case MENU_VOX:
@@ -869,6 +905,12 @@ void UI_DisplayMenu(void)
 			case MENU_ROGER:
 				strcpy(String, gSubMenu_ROGER[gSubMenuSelection]);
 				break;
+
+#ifdef ENABLE_HAM
+			case MENU_CW:
+				strcpy(String, gSubMenu_CW[gSubMenuSelection]);
+				break;
+#endif
 
 			case MENU_VOL:
 				sprintf(String, "%u.%02uV\n%u%%",

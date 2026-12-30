@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -18,6 +20,7 @@
  */
 
 #include "bsp/dp32g030/gpio.h"
+#include "app/fm.h"
 #include "bk1080.h"
 #include "driver/gpio.h"
 #include "driver/i2c.h"
@@ -100,54 +103,36 @@ void BK1080_WriteRegister(BK1080_Register_t Register, uint16_t Value)
 	I2C_Start();
 	I2C_Write(0x80);
 	I2C_Write((Register << 1) | I2C_WRITE);
-	Value = ((Value >> 8) & 0xFF) | ((Value & 0xFF) << 8);
-	I2C_WriteBuffer(&Value, sizeof(Value));
+	I2C_Write(Value >> 8);
+	I2C_Write(Value);
 	I2C_Stop();
 }
 
 void BK1080_Mute(bool Mute)
 {
-	BK1080_WriteRegister(BK1080_REG_02_POWER_CONFIGURATION, Mute ? 0x4201 : 0x0201);
+	if (gFmRadioMode)
+		BK1080_WriteRegister(BK1080_REG_02_POWER_CONFIGURATION, Mute ? 0x4201 : 0x0201);
 }
 
 void BK1080_TuneNext(bool direction)
 {
-	uint16_t reg_11;
-	uint16_t reg_02;
-	uint8_t  scanCounter_100ms = 100; // timeouts after 10s
+	const uint16_t power = BK1080_ReadRegister(BK1080_REG_02_POWER_CONFIGURATION);
 
-	reg_02 = BK1080_ReadRegister(BK1080_REG_02_POWER_CONFIGURATION);
-	reg_11 = BK1080_ReadRegister(BK1080_REG_11);
+	BK1080_WriteRegister(BK1080_REG_03_CHANNEL, 0);		// tune bit 0
 
-	// tune bit 0
-	BK1080_WriteRegister(BK1080_REG_03_CHANNEL, (0u << 15));
+	// seek, muted, in the given direction
+	BK1080_WriteRegister(BK1080_REG_02_POWER_CONFIGURATION, 0x4101 | (direction << 9));
 
-	// seek bit 1, mute, direction
-	BK1080_WriteRegister(
-		BK1080_REG_02_POWER_CONFIGURATION, (1u << 0) | (1u << 8) | (direction << 9) | (1u << 14)
-	);
-
-	// wait until we find the channel
-	while((BK1080_ReadRegister(BK1080_REG_10) >> 14) == 0){
-		if(scanCounter_100ms-- == 0)
-			break;
-
+	// wait until we find a station, up to 10s
+	for (unsigned int i = 0; i < 100 && (BK1080_ReadRegister(BK1080_REG_10) >> 14) == 0; i++)
 		SYSTEM_DelayMs(100);
-	}
 
-	//read found freq
-	reg_11 = BK1080_ReadRegister(BK1080_REG_11);
+	const uint16_t channel = BK1080_ReadRegister(BK1080_REG_11);
+	BK1080_WriteRegister(BK1080_REG_03_CHANNEL, 0);
+	BK1080_WriteRegister(BK1080_REG_03_CHANNEL, channel | 0x8000);
 
-	// tune bit 0
-	BK1080_WriteRegister(BK1080_REG_03_CHANNEL, (0u << 15));
-
-	// tune to new freq
-	BK1080_WriteRegister(BK1080_REG_03_CHANNEL, (reg_11 | 1u << 15));
-
-	// seek bit 0, unmute
-	BK1080_WriteRegister(
-		BK1080_REG_02_POWER_CONFIGURATION, (reg_02 | (0u << 8) | (0u << 14) )
-	);
+	// stop seeking, unmute
+	BK1080_WriteRegister(BK1080_REG_02_POWER_CONFIGURATION, power);
 }
 
 void BK1080_SetFrequency(uint16_t Frequency)

@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -24,6 +26,9 @@
 #endif
 #include "app/dtmf.h"
 #include "app/generic.h"
+#ifdef ENABLE_HAM
+	#include "app/ham.h"
+#endif
 #include "app/menu.h"
 #include "app/scanner.h"
 #include "audio.h"
@@ -184,6 +189,18 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 			*pMax = ARRAY_SIZE(gSubMenu_ROGER) - 1;
 			break;
 
+#ifdef ENABLE_HAM
+		case MENU_CW:
+			*pMin = 0;
+			*pMax = CW_MODE_COUNT - 1;
+			break;
+
+		case MENU_CW_WPM:
+			*pMin = CW_WPM_MIN;
+			*pMax = CW_WPM_MAX;
+			break;
+#endif
+
 		case MENU_PONMSG:
 			*pMin = 0;
 			*pMax = ARRAY_SIZE(gSubMenu_PONMSG) - 1;
@@ -276,10 +293,12 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 			*pMax = ARRAY_SIZE(gSubMenu_RX_AGC) - 1;
 			break;
 
+#ifndef ENABLE_HAM
 		case MENU_SCR:
 			*pMin = 0;
 			*pMax = ARRAY_SIZE(gSubMenu_SCRAMBLER) - 1;
 			break;
+#endif
 
 		case MENU_TOT:
 			*pMin = 0;
@@ -529,6 +548,7 @@ void MENU_AcceptSetting(void)
 			gRequestSaveChannel       = 1;
 			return;
 
+#ifndef ENABLE_HAM
 		case MENU_SCR:
 			gTxVfo->SCRAMBLING_TYPE = gSubMenuSelection;
 			#if 0
@@ -539,6 +559,7 @@ void MENU_AcceptSetting(void)
 			#endif
 			gRequestSaveChannel     = 1;
 			return;
+#endif
 
 		case MENU_BCL:
 			gTxVfo->BUSY_CHANNEL_LOCK = gSubMenuSelection;
@@ -749,6 +770,16 @@ void MENU_AcceptSetting(void)
 			gEeprom.ROGER = gSubMenuSelection;
 			break;
 
+#ifdef ENABLE_HAM
+		case MENU_CW:
+			HAM_CwSet(gSubMenuSelection);
+			break;
+
+		case MENU_CW_WPM:
+			gEeprom.CW_WPM = gSubMenuSelection;
+			break;
+#endif
+
 		case MENU_AM:
 			gTxVfo->Modulation     = gSubMenuSelection;
 			gRequestSaveChannel = 1;
@@ -805,10 +836,12 @@ void MENU_AcceptSetting(void)
 			gFlagResetVfos       = true;
 			break;
 
+#ifndef ENABLE_HAM
 		case MENU_SCREN:
 			gSetting_ScrambleEnable = gSubMenuSelection;
 			gFlagReconfigureVfos    = true;
 			break;
+#endif
 
 		#ifdef ENABLE_F_CAL_MENU
 			case MENU_F_CALI:
@@ -981,9 +1014,11 @@ void MENU_ShowCurrentSetting(void)
 			gSubMenuSelection = gTxVfo->CHANNEL_BANDWIDTH;
 			break;
 
+#ifndef ENABLE_HAM
 		case MENU_SCR:
 			gSubMenuSelection = gTxVfo->SCRAMBLING_TYPE;
 			break;
+#endif
 
 		case MENU_BCL:
 			gSubMenuSelection = gTxVfo->BUSY_CHANNEL_LOCK;
@@ -1129,6 +1164,16 @@ void MENU_ShowCurrentSetting(void)
 			gSubMenuSelection = gEeprom.ROGER;
 			break;
 
+#ifdef ENABLE_HAM
+		case MENU_CW:
+			gSubMenuSelection = gEeprom.CW_MODE;
+			break;
+
+		case MENU_CW_WPM:
+			gSubMenuSelection = gEeprom.CW_WPM;
+			break;
+#endif
+
 		case MENU_AM:
 			gSubMenuSelection = gTxVfo->Modulation;
 			break;
@@ -1175,9 +1220,11 @@ void MENU_ShowCurrentSetting(void)
 			gSubMenuSelection = gSetting_350EN;
 			break;
 
+#ifndef ENABLE_HAM
 		case MENU_SCREN:
 			gSubMenuSelection = gSetting_ScrambleEnable;
 			break;
+#endif
 
 		#ifdef ENABLE_F_CAL_MENU
 			case MENU_F_CALI:

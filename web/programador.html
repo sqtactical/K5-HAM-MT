@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<!-- K5 MESH. Licensed under the Apache License, Version 2.0 -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configurador UV-K5</title>
+<style>
+:root { color-scheme: light dark; --bg:#f3f4f1; --card:#fff; --ink:#1c211d; --soft:#5d665f; --line:#d5d9d3; --accent:#b34a00; --accent-ink:#fff; --ok:#1f6b3a; --bad:#a3231b; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151815; --card:#1e221e; --ink:#e7ebe6; --soft:#9ba59d; --line:#363d37; --accent:#ff8a3c; --accent-ink:#1b0e04; --ok:#7dcf98; --bad:#ff9186; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, "Segoe UI", sans-serif; }
+main { max-width:1080px; margin:0 auto; padding:20px 16px 80px; }
+h1 { font-size:22px; margin:0; } h2 { font-size:17px; margin:0 0 12px; } p { margin:0 0 12px; max-width:70ch; }
+header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+button, select, input { font:inherit; color:inherit; border:1px solid var(--line); border-radius:6px; background:var(--card); padding:6px 10px; min-height:36px; }
+button { cursor:pointer; font-weight:600; } button:disabled { opacity:.5; cursor:not-allowed; }
+button.main { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+label.f { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--soft); } label.f > * { color:var(--ink); font-size:15px; }
+label.c { display:inline-flex; gap:6px; align-items:center; min-height:36px; } input[type=checkbox] { min-height:0; width:18px; height:18px; accent-color:var(--accent); }
+#status { min-height:24px; font-weight:600; } #status.ok { color:var(--ok); } #status.bad { color:var(--bad); }
+progress { width:100%; height:8px; accent-color:var(--accent); }
+[role=tablist] { display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--line); margin-bottom:16px; }
+[role=tab] { white-space:nowrap; flex:none; border:0; border-bottom:3px solid transparent; border-radius:0; background:none; } [role=tab][aria-selected=true] { border-color:var(--accent); }
+.scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+th { text-align:left; font-size:13px; color:var(--soft); font-weight:600; padding:4px 6px; white-space:nowrap; } td { padding:3px 6px; border-top:1px solid var(--line); }
+td input, td select { padding:4px 6px; min-height:32px; } td input.freq { width:112px; } td input.name { width:118px; }
+.mesh-ch { border-top:1px solid var(--line); padding:10px 0; } .key { flex:1 1 320px; min-width:0; font-family:ui-monospace, Consolas, monospace; font-size:13px; }
+dialog { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:20px; width:min(560px, calc(100vw - 32px)); } dialog::backdrop { background:rgb(0 0 0 / .5); } #changes { max-height:45vh; overflow:auto; padding-left:20px; margin:0 0 16px; }
+.tag { font-size:13px; font-weight:600; color:var(--accent); border:1px solid currentColor; border-radius:6px; padding:2px 8px; margin-left:6px; vertical-align:middle; }
+label.f { min-width:0; } label.f select, label.f input { width:100%; } .menu-name { font-size:12px; color:var(--soft); font-family:ui-monospace, Consolas, monospace; } label .help { font-size:13px; color:var(--soft); }
+label.sw { flex-direction:row; align-items:center; gap:8px; align-self:start; padding-top:22px; } label.sw input { width:18px; flex:none; } td.more { background:var(--bg); padding:12px; } .scroll { container-type:inline-size; } td.more > div { position:sticky; left:12px; width:calc(100cqw - 24px); } #find { width:280px; max-width:100%; } label.wide { grid-column:1 / -1; padding-top:8px; } td input.num { width:62px; }
+.note { color:var(--soft); font-size:14px; } [hidden] { display:none !important; } :disabled { opacity:.55; }
+input:invalid, input.bad { border-color:var(--bad); outline-color:var(--bad); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Configurador UV-K5 <span id="which" class="tag" hidden></span></h1>
+  <div class="row">
+    <button id="connect" class="main">Conectar y leer</button>
+    <button id="write" disabled>Escribir en la radio</button>
+    <button id="backup" disabled>Copia de seguridad</button>
+    <button id="open">Abrir archivo…</button>
+    <button id="save-config" disabled>Guardar configuración</button>
+    <input id="file" type="file" accept=".bin,.json" hidden>
+    <select id="lang" aria-label="Idioma"></select>
+  </div>
+</header>
+<div class="card">
+  <div id="status" role="status">Conecta el cable con la radio encendida de forma normal y pulsa «Conectar y leer».</div>
+  <progress id="bar" max="1" value="0" hidden></progress>
+  <p class="note" style="margin:8px 0 0">Todo ocurre en este equipo: la página no envía nada a internet. Antes de escribir por primera vez, guarda una copia de seguridad: incluye la calibración de esa radio.</p>
+  <div id="offline" class="row" style="margin-top:12px"><span class="note">¿No tienes la radio a mano?</span><select id="variant" aria-label="Versión del firmware"><option value="mesh">Firmware normal</option><option value="ham">Firmware HAM</option></select><button id="blank" type="button">Preparar una configuración</button></div>
+</div>
+<div id="editor" hidden>
+  <div role="tablist">
+    <button role="tab" id="t-mesh" aria-controls="p-mesh">Mensajería</button>
+    <button role="tab" id="t-radio" aria-controls="p-radio">Canales de radio</button>
+    <button role="tab" id="t-vfo" aria-controls="p-vfo">Frecuencias A y B</button>
+    <button role="tab" id="t-settings" aria-controls="p-settings">Ajustes</button>
+  </div>
+  <section id="p-mesh" role="tabpanel" aria-labelledby="t-mesh">
+    <p id="mesh-off" class="card" hidden>Esta radio no tiene ninguno de los dos firmwares K5-MESH, así que aquí solo puedes editar los canales de radio. La malla usa la zona de contactos DTMF, que otros firmwares necesitan.</p>
+    <fieldset id="mesh-form" style="border:0;padding:0;margin:0">
+      <div class="card"><h2>Este nodo</h2><div class="grid">
+        <label class="f"><span id="m-name-l" style="font:inherit;color:inherit">Nombre (máx. 8)</span><input id="m-name" maxlength="8"></label>
+        <label class="f">Rol<select id="m-role"><option value="0">CLIENT</option><option value="1">CLIENT_MUTE</option><option value="2">ROUTER</option></select></label>
+        <label class="f">Saltos<select id="m-hops"></select></label>
+        <label class="f">Módem<select id="m-modem"><option value="0">FSK 300 (experimental, muy lento)</option><option value="1">FSK 450 (más alcance)</option><option value="2">FSK 700</option><option value="3">FFSK 1200 (equilibrado)</option><option value="4">FFSK 2400 (rápido)</option><option value="5">FSK 2400 (rápido)</option><option value="6">FSK 4800 (experimental)</option></select></label>
+        <label class="f">Frecuencia en MHz (vacío: la del VFO)<input id="m-freq" inputmode="decimal" placeholder="433.50000"></label>
+        <label class="f">Potencia<select id="m-power"><option value="0">La del VFO</option><option value="1">EL · 125 mW</option><option value="2">UL · 250 mW</option><option value="3">VL · 500 mW</option><option value="4">L · 1 W</option><option value="5">M · 2,5 W</option><option value="6">H · 5 W</option></select></label>
+        <label class="c"><input type="checkbox" id="m-fec">Corrección de errores (FEC)</label>
+        <label class="c"><input type="checkbox" id="m-beep">Aviso sonoro</label>
+        <label class="c"><input type="checkbox" id="m-auto">Encender en modo mensajería</label>
+      </div><p class="note" style="margin:12px 0 0">Identificador: <span id="m-id"></span>. Frecuencia, módem y canales deben ser iguales en todas las radios.</p></div>
+      <div class="card"><h2>Canales de la malla</h2>
+        <div id="mesh-channels"></div>
+        <div class="row" style="margin-top:12px"><button id="share-out" type="button">Exportar canales para otra radio</button><button id="share-in" type="button">Importar canales…</button><input id="share-file" type="file" accept=".json" hidden></div>
+        <p class="note" id="ham-note" style="margin:8px 0 0" hidden>Versión HAM: todo se transmite sin cifrar. Los canales cifrados de la otra versión se conservan, pero esta radio no los usa.</p>
+        <p class="note only-mesh" style="margin:8px 0 0">Una frase se puede teclear también en la radio, y protege tanto como cueste adivinarla: usa cuatro o cinco palabras al azar. Tiene que ser idéntica en todas, con sus mayúsculas y espacios. Lo más seguro es una clave AES-256 generada aquí.</p>
+        <p class="note only-mesh" style="margin:8px 0 0">El archivo exportado contiene las claves: quien lo tenga puede leer vuestros mensajes.</p>
+      </div>
+    </fieldset>
+  </section>
+  <section id="p-radio" role="tabpanel" aria-labelledby="t-radio" hidden>
+    <div class="card"><h2>Canales de radio</h2>
+      <p class="note">Aquí se guardan las frecuencias de voz. La radio sigue aplicando sus propios límites de transmisión. Cambia el número de un canal para moverlo; si está ocupado, se intercambian.</p>
+      <div class="row" style="margin-bottom:12px"><input id="find" type="search" placeholder="Buscar por nombre o frecuencia" aria-label="Buscar canales"><span id="count" class="note"></span></div>
+      <div class="scroll"><table><thead><tr><th>N.º</th><th>Nombre</th><th>RX (MHz)</th><th>Desplaz.</th><th>MHz</th><th>Tono RX</th><th>Tono TX</th><th>Modo</th><th>Ancho</th><th>Potencia</th><th>Listas</th><th></th></tr></thead><tbody id="channels"></tbody></table></div>
+      <div class="row" style="margin-top:12px"><button id="add" type="button">Añadir canal</button><button id="csv-out" type="button">Exportar a CSV</button><button id="csv-in" type="button">Importar CSV…</button><input id="csv-file" type="file" accept=".csv,text/csv" hidden></div>
+      <p class="note" style="margin:8px 0 0">El CSV es el de CHIRP. No incluye las listas de escaneo ni las opciones de «Más», salvo el paso.</p>
+      <ul id="csv-notes" class="note" hidden></ul>
+    </div>
+  </section>
+  <section id="p-vfo" role="tabpanel" aria-labelledby="t-vfo" hidden><div id="vfos"></div></section>
+  <section id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
+    <p class="note">Al lado de cada ajuste está el nombre que tiene en el menú de la radio, si lo tiene.</p>
+    <div id="settings"></div>
+  </section>
+</div>
+<dialog id="review" aria-labelledby="review-t"><h2 id="review-t">Se va a escribir en la radio</h2><ul id="changes"></ul><p class="note">Después se reinicia. No desconectes el cable hasta que termine.</p><div class="row"><button id="go" class="main">Escribir</button><button id="cancel">Cancelar</button></div></dialog>
+</main>
+<script id="core">
+// Formato de la EEPROM y protocolo serie. Sin DOM, para poder probarlo aparte (tests/web.test.mjs).
+const UVK5 = (() => {
+  const SIZE = 0x2000, WRITE_END = 0x1e00, MESH = 0x1c00, MESH_CH = 0x1c20, BLOCK = 128;
+  const OBF = [0x16,0x6c,0x14,0xe6,0x2e,0x91,0x0d,0x40,0x21,0x35,0xd5,0x40,0x13,0x03,0xe9,0x80];
+  const CTCSS = [670,693,719,744,770,797,825,854,885,915,948,974,1000,1035,1072,1109,1148,1188,1230,1273,1318,1365,1413,1462,1514,1567,1598,1622,1655,1679,1713,1738,1773,1799,1835,1862,1899,1928,1966,1995,2035,2065,2107,2181,2257,2291,2336,2418,2503,2541,550,575,600,625,650];
+  const DCS = [0x13,0x15,0x16,0x19,0x1a,0x1e,0x23,0x27,0x29,0x2b,0x2c,0x35,0x39,0x3a,0x3b,0x3c,0x4c,0x4d,0x4e,0x52,0x55,0x59,0x5a,0x5c,0x63,0x65,0x6a,0x6d,0x6e,0x72,0x75,0x7a,0x7c,0x85,0x8a,0x93,0x95,0x96,0xa3,0xa4,0xa5,0xa6,0xa9,0xaa,0xad,0xb1,0xb3,0xb5,0xb6,0xb9,0xbc,0xc6,0xc9,0xcd,0xd5,0xd9,0xda,0xe3,0xe6,0xe9,0xee,0xf4,0xf5,0xf9,0x109,0x10a,0x10b,0x113,0x119,0x11a,0x125,0x126,0x12a,0x12c,0x12d,0x132,0x134,0x135,0x136,0x143,0x146,0x14e,0x153,0x156,0x15a,0x166,0x175,0x186,0x18a,0x194,0x197,0x199,0x19a,0x1ac,0x1b2,0x1b4,0x1c3,0x1ca,0x1d3,0x1d9,0x1da,0x1dc,0x1e3,0x1ec];
+  const BANDS = [1800000, 10800000, 13700000, 17400000, 35000000, 40000000, 47000000];
+  const view = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
+
+  const crc16 = (b) => { let c = 0; for (const x of b) { c ^= x << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff; } return c; };
+  const xor = (b) => b.map((x, i) => x ^ OBF[i % 16]);
+
+  function encode(id, data) {
+    const p = new Uint8Array(4 + data.length + 2), v = view(p);
+    v.setUint16(0, id, true); v.setUint16(2, data.length, true); p.set(data, 4);
+    v.setUint16(p.length - 2, crc16(p.subarray(0, p.length - 2)), true);
+    const n = p.length - 2;
+    return Uint8Array.from([0xab, 0xcd, n & 255, n >> 8, ...xor(p), 0xdc, 0xba]);
+  }
+  // Saca un mensaje completo de buf, o null si aun falta. Devuelve tambien lo que sobra.
+  function decode(buf) {
+    for (let s = 0; s + 4 <= buf.length; s++) {
+      if (buf[s] !== 0xab || buf[s + 1] !== 0xcd) continue;
+      const n = buf[s + 2] | (buf[s + 3] << 8);
+      if (n < 4 || n > 400) continue;
+      const end = s + 4 + n + 4;
+      if (buf.length < end) return { rest: buf.subarray(s) };
+      if (buf[end - 2] !== 0xdc || buf[end - 1] !== 0xba) continue;
+      const p = xor(buf.slice(s + 4, s + 4 + n));
+      return { msg: { id: p[0] | (p[1] << 8), data: p.subarray(4) }, rest: buf.subarray(end) };
+    }
+    return { rest: buf.subarray(Math.max(0, buf.length - 3)) };
+  }
+
+  // io: { write(bytes), read(ms) -> bytes o null si se agota el tiempo }
+  class Link {
+    constructor(io) { this.io = io; this.buf = new Uint8Array(0); this.stamp = (Math.random() * 2 ** 32) >>> 0; }
+    async ask(id, data, reply, match = () => true, tries = 3) {
+      for (let t = 0; t < tries; t++) {
+        await this.io.write(encode(id, data));
+        const until = Date.now() + 1500;
+        while (Date.now() < until) {
+          const r = decode(this.buf); this.buf = r.rest;
+          if (r.msg) { if (r.msg.id === reply && match(r.msg.data)) return r.msg.data; continue; }
+          const more = await this.io.read(Math.max(1, until - Date.now()));
+          if (!more) break;
+          const b = new Uint8Array(this.buf.length + more.length); b.set(this.buf); b.set(more, this.buf.length); this.buf = b;
+        }
+      }
+      throw new Error("La radio no responde. Comprueba que está encendida y que el conector entra hasta el fondo.");
+    }
+    async hello() {
+      const d = new Uint8Array(4); view(d).setUint32(0, this.stamp, true);
+      const r = await this.ask(0x0514, d, 0x0515);
+      if (r[17]) throw new Error("La radio está pidiendo su contraseña de encendido. Introdúcela y vuelve a probar.");
+      return String.fromCharCode(...r.subarray(0, 16)).split("\0")[0];
+    }
+    async readBlock(addr, n) {
+      const d = new Uint8Array(8), v = view(d); v.setUint16(0, addr, true); d[2] = n; v.setUint32(4, this.stamp, true);
+      const r = await this.ask(0x051b, d, 0x051c, (x) => (x[0] | (x[1] << 8)) === addr && x[2] === n && x.length >= 4 + n);
+      return r.slice(4, 4 + n);
+    }
+    async readAll(progress = () => {}) {
+      const out = new Uint8Array(SIZE);
+      for (let a = 0; a < SIZE; a += BLOCK) { out.set(await this.readBlock(a, BLOCK), a); progress((a + BLOCK) / SIZE); }
+      return out;
+    }
+    async writeBlock(addr, data) {
+      if (addr + data.length > WRITE_END) throw new Error("Zona de calibración: no se escribe nunca.");
+      const d = new Uint8Array(8 + data.length), v = view(d); v.setUint16(0, addr, true); d[2] = data.length; d[3] = 0; v.setUint32(4, this.stamp, true); d.set(data, 8);
+      await this.ask(0x051d, d, 0x051e, (x) => (x[0] | (x[1] << 8)) === addr);
+    }
+    // Escribe solo lo que cambia y lo relee. before es lo que se leyo al principio.
+    async writeChanges(before, after, progress = () => {}) {
+      const list = changed(before, after);
+      for (const [a, n] of list) if (!same(await this.readBlock(a, n), before.subarray(a, a + n))) throw new Error("La radio ha cambiado desde que la leíste. Vuelve a leerla antes de escribir.");
+      let done = 0;
+      for (const [a, n] of list) {
+        await this.writeBlock(a, after.subarray(a, a + n));
+        if (!same(await this.readBlock(a, n), after.subarray(a, a + n))) throw new Error(`Lo escrito en 0x${a.toString(16)} no coincide al releerlo. No apagues la radio y vuelve a intentarlo.`);
+        progress(++done / list.length);
+      }
+      return list.reduce((s, [, n]) => s + n, 0);
+    }
+    async reboot() { await this.io.write(encode(0x05dd, new Uint8Array(0))); }
+  }
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  function changed(a, b) {
+    const out = [];
+    for (let i = 0; i < WRITE_END; i += 8) {
+      if (same(a.subarray(i, i + 8), b.subarray(i, i + 8))) continue;
+      const last = out.at(-1);
+      if (last && last[0] + last[1] === i && last[1] < 64) last[1] += 8; else out.push([i, 8]);
+    }
+    return out;
+  }
+
+  const getText = (e, a, n) => { let s = ""; for (let i = 0; i < n; i++) { const c = e[a + i]; if (c === 0 || c === 0xff) break; s += String.fromCharCode(c); } return s; };
+  const putText = (e, a, n, s) => { for (let i = 0; i < n; i++) e[a + i] = i < s.length ? s.charCodeAt(i) : 0; };
+  // lo que la radio sabe dibujar: ASCII visible y la enye
+  // ---- clave a partir de una frase, igual que phrase_key() en app/mesh_app.c. Con un AES
+  // propio porque hacen falta miles de llamadas seguidas y crypto.subtle es asincrono
+  const xt = (x) => ((x << 1) ^ ((x >> 7) * 0x1b)) & 255;
+  const SBOX = (() => { const s = new Uint8Array(256); let p = 1, q = 1; do { p ^= xt(p); q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 128) q ^= 9; const x = q | (q << 8); s[p] = 0x63 ^ x ^ (x >> 4) ^ (x >> 5) ^ (x >> 6) ^ (x >> 7); } while (p !== 1); s[0] = 0x63; return s; })();
+  function aesKey(key) {
+    const rk = new Uint8Array(240); rk.set(key); let rcon = 1;
+    for (let i = 32; i < 240; i += 4) {
+      let t = [rk[i - 4], rk[i - 3], rk[i - 2], rk[i - 1]];
+      if (i % 32 === 0) { t = [SBOX[t[1]] ^ rcon, SBOX[t[2]], SBOX[t[3]], SBOX[t[0]]]; rcon = xt(rcon); } else if (i % 32 === 16) t = t.map((x) => SBOX[x]);
+      for (let j = 0; j < 4; j++) rk[i + j] = rk[i + j - 32] ^ t[j];
+    }
+    return rk;
+  }
+  function aesBlock(rk, block) {
+    let s = Uint8Array.from(block);
+    for (let r = 0; ; r++) {
+      for (let i = 0; i < 16; i++) s[i] ^= rk[r * 16 + i];
+      if (r === 14) return s;
+      const t = s.map((_, i) => SBOX[s[(i + 4 * (i & 3)) & 15]]);
+      if (r === 13) { s = t; continue; }
+      for (let c = 0; c < 16; c += 4) { const all = t[c] ^ t[c + 1] ^ t[c + 2] ^ t[c + 3]; for (let k = 0; k < 4; k++) s[c + k] = t[c + k] ^ all ^ xt(t[c + k] ^ t[c + ((k + 1) & 3)]); }
+    }
+  }
+  // solo lo que se puede teclear en la radio: letras, numeros, espacio y .,?!-:/@
+  const phraseOk = (s) => /^[a-zA-Z0-9ñÑ .,?!:/@-]{1,32}$/.test(s);
+  function phraseKey(s) {
+    const key = new Uint8Array(32), iv = new Uint8Array(16); for (let i = 0; i < s.length; i++) key[i] = s.charCodeAt(i);
+    for (let n = 0; n < 2000; n++) {
+      const rk = aesKey(key); view(iv).setUint32(0, n, true);
+      for (let b = 0; b < 2; b++) { iv[15] = b; const ks = aesBlock(rk, iv); for (let i = 0; i < 16; i++) key[b * 16 + i] ^= ks[i]; }
+    }
+    return key;
+  }
+  const cleanText = (s, n) => [...s.normalize("NFC")].map((c) => (/[\x20-\x7eñÑ]/.test(c) ? c : c.normalize("NFD")[0])).filter((c) => /[\x20-\x7eñÑ]/.test(c)).join("").slice(0, n);
+
+  // ---- malla
+  const hasMesh = (e) => e[MESH] === 0x4d && e[MESH + 1] === 0x53 && e[MESH + 2] === 1;
+  function initMesh(e, rnd) {
+    e.fill(0, MESH, MESH_CH + 7 * 48);
+    e.set([0x4d, 0x53, 1, 6], MESH);
+    view(e).setUint32(MESH + 4, ((rnd(1)[0] & 0x7fffffff) | 0x100) >>> 0, true);
+    putText(e, MESH + 8, 8, "K5-" + (view(e).getUint32(MESH + 4, true) & 0xffff).toString(16).toUpperCase().padStart(4, "0"));
+    e[MESH + 17] = 3; e[MESH + 18] = 3;
+    putText(e, MESH_CH, 12, "Publico"); e[MESH_CH + 12] = 1;
+  }
+  // "ea1abc-7" -> indicativo y SSID, igual que HAM_ParseCall() en app/ham.c; null si no vale
+  function parseCall(s) {
+    const m = /^([A-Z0-9/]{3,8})(?:-(\d+))?$/.exec(s.trim().toUpperCase());
+    return m && /[A-Z]/.test(m[1]) && /\d/.test(m[1]) && +(m[2] ?? 0) <= 15 ? { call: m[1], ssid: +(m[2] ?? 0) } : null;
+  }
+  // ham: el nombre es indicativo-SSID, con el SSID en un byte aparte
+  function getMesh(e, ham = false) {
+    const m = readMesh(e);
+    if (ham) { const p = parseCall(m.name), ssid = p?.ssid || (e[MESH + 28] <= 15 ? e[MESH + 28] : 0); m.name = p ? p.call + (ssid ? "-" + ssid : "") : ""; }
+    return m;
+  }
+  function readMesh(e) {
+    const v = view(e);
+    return { id: v.getUint32(MESH + 4, true), name: getText(e, MESH + 8, 8), role: e[MESH + 16], hops: e[MESH + 17], modem: e[MESH + 18], power: e[MESH + 19] < 7 ? e[MESH + 19] : 0, auto: !!(e[MESH + 3] & 1), beep: !!(e[MESH + 3] & 2), fec: !!(e[MESH + 3] & 4), freq: v.getUint32(MESH + 20, true),
+      channels: Array.from({ length: 7 }, (_, i) => { const a = MESH_CH + i * 48; return { name: getText(e, a, 12), on: !!(e[a + 12] & 1), enc: !!(e[a + 12] & 2), phrase: !!(e[a + 12] & 2) && e[a + 13] === 1, key: e.slice(a + 16, a + 48) }; }) };
+  }
+  function putMesh(e, m, ham = false) {
+    const p = ham ? parseCall(m.name) : null; if (ham) e[MESH + 28] = p.ssid;
+    putText(e, MESH + 8, 8, p ? p.call : m.name); e[MESH + 16] = m.role; e[MESH + 17] = m.hops; e[MESH + 18] = m.modem; e[MESH + 19] = m.power;
+    e[MESH + 3] = (e[MESH + 3] & ~7) | (m.auto ? 1 : 0) | (m.beep ? 2 : 0) | (m.fec ? 4 : 0); view(e).setUint32(MESH + 20, m.freq, true);
+    m.channels.forEach((c, i) => { const a = MESH_CH + i * 48; putText(e, a, 12, c.name); e[a + 12] = (c.on ? 1 : 0) | (c.enc ? 2 : 0); e[a + 13] = c.enc && c.phrase ? 1 : 0; e.set(c.key, a + 16); });
+  }
+  // Al abrir una copia, la radio conserva su identidad: dos nodos iguales, o un contador que
+  // retrocede, repetirian identificadores de paquete y debilitarian el cifrado.
+  function restore(current, backup, rnd) {
+    const e = current.slice(); e.set(backup.subarray(0, WRITE_END));
+    if (hasMesh(current)) { e.set(current.subarray(MESH + 4, MESH + 8), MESH + 4); e.set(current.subarray(MESH + 24, MESH + 28), MESH + 24); if (!hasMesh(backup)) e.set(current.subarray(MESH, WRITE_END), MESH); }
+    else if (hasMesh(backup)) { view(e).setUint32(MESH + 4, ((rnd(1)[0] & 0x7fffffff) | 0x100) >>> 0, true); view(e).setUint32(MESH + 24, 0, true); }
+    return e;
+  }
+
+  // ---- canales y VFO: 16 bytes con el mismo formato, mas un byte de atributos (at)
+  // potencia: bits 2, 3 y 7 (igual que en radio.c y settings.c)
+  const POW_READ = [2, 4, 5, 3, 0, 1, 2, 2], POW_BITS = [0x80, 0x84, 0, 0x0c, 0x04, 0x08];
+  const STEPS = [250, 500, 625, 1000, 1250, 2500, 833, 1, 5, 10, 25, 50, 100, 125, 1500, 3000, 5000, 10000, 12500, 25000, 50000];
+  const band = (f) => { let b = 0; BANDS.forEach((x, i) => { if (f >= x) b = i; }); return b; };
+  const validFreq = (f) => (f >= 1800000 && f < 63000000) || (f >= 84000000 && f <= 130000000);
+  const blankRecord = () => ({ rx: NaN, off: 0, dir: 0, mod: 0, trx: "", ttx: "", bw: 1, pow: 2, step: 4, rev: false, bcl: false, ptt: 0, comp: 0, scr: 0 });
+  function getRecord(e, a, at) {
+    const v = view(e), x = e[a + 12] === 0xff ? 0 : e[a + 12], off = v.getUint32(a + 4, true), ptt = e[a + 13] === 0xff ? 0 : (e[a + 13] >> 1) & 7;
+    const tone = (t, c) => (t === 1 && c < CTCSS.length ? "C" + c : (t === 2 || t === 3) && c < DCS.length ? (t === 2 ? "N" : "I") + c : "");
+    return { rx: v.getUint32(a, true), off: off === 0xffffffff ? 0 : off, dir: (e[a + 11] & 15) > 2 ? 0 : e[a + 11] & 15, mod: e[a + 11] >> 4 > 2 ? 0 : e[a + 11] >> 4,
+      trx: tone(e[a + 10] & 15, e[a + 8]), ttx: tone(e[a + 10] >> 4, e[a + 9]), bw: x & 2 ? ((x >> 5) & 3) + 1 : 0, pow: POW_READ[((x >> 2) & 3) | ((x >> 5) & 4)],
+      step: e[a + 14] < STEPS.length ? e[a + 14] : 4, rev: !!(x & 1), bcl: !!(x & 16), ptt: ptt > 4 ? 0 : ptt, comp: at === 0xff ? 0 : (at >> 4) & 3, scr: e[a + 15] <= 10 ? e[a + 15] : 0 };
+  }
+  function putRecord(e, a, c) {
+    const v = view(e), tone = (t) => (t ? [t[0] === "C" ? 1 : t[0] === "N" ? 2 : 3, +t.slice(1)] : [0, 0]);
+    const [rt, rc] = tone(c.trx), [tt, tc] = tone(c.ttx);
+    v.setUint32(a, c.rx, true); v.setUint32(a + 4, c.off, true);
+    e[a + 8] = rc; e[a + 9] = tc; e[a + 10] = (tt << 4) | rt; e[a + 11] = (c.mod << 4) | c.dir;
+    e[a + 12] = (c.rev ? 1 : 0) | (c.bcl ? 16 : 0) | POW_BITS[c.pow] | (c.bw ? 2 | ((c.bw - 1) << 5) : 0);
+    e[a + 13] = (e[a + 13] === 0xff ? 0 : e[a + 13] & 1) | (c.ptt << 1); e[a + 14] = c.step; e[a + 15] = c.scr;
+  }
+  function getChannel(e, i) {
+    const at = e[0xd60 + i];
+    if ((at & 15) > 6 || !validFreq(view(e).getUint32(i * 16, true))) return null;
+    return { ...getRecord(e, i * 16, at), sl1: !!(at & 128), sl2: !!(at & 64), name: getText(e, 0xf50 + i * 16, 10).trimEnd() };
+  }
+  function putChannel(e, i, c) {
+    const a = i * 16;
+    if (!c) { e.fill(0xff, a, a + 16); e[0xd60 + i] = 0xff; e.fill(0xff, 0xf50 + i * 16, 0xf60 + i * 16); return; }
+    if (!getChannel(e, i)) e.fill(0, a, a + 16);
+    putRecord(e, a, c);
+    e[0xd60 + i] = (c.comp << 4) | band(c.rx) | (c.sl1 ? 128 : 0) | (c.sl2 ? 64 : 0);
+    putText(e, 0xf50 + i * 16, 16, c.name.slice(0, 10));
+  }
+  // VFO A (0) y B (1). La radio guarda una frecuencia por banda; aqui se ve la de la banda en uso
+  function getVfo(e, v) {
+    const b = 0xe80 + v * 3, isF = (x) => x >= 200 && x <= 206, screen = e[b] < 207 ? e[b] : 205, slot = isF(screen) ? screen : isF(e[b + 2]) ? e[b + 2] : 205;
+    const r = getRecord(e, 0xc80 + (slot - 200) * 32 + v * 16, e[0xd60 + slot]); if (!validFreq(r.rx)) r.rx = BANDS[slot - 200];
+    return { ...r, memory: screen < 200, channel: screen < 200 ? screen : e[b + 1] < 200 ? e[b + 1] : 0 };
+  }
+  function putVfo(e, v, c) {
+    const b = 0xe80 + v * 3, slot = 200 + band(c.rx);
+    putRecord(e, 0xc80 + (slot - 200) * 32 + v * 16, c); e[0xd60 + slot] = 0xc0 | (c.comp << 4) | band(c.rx);
+    e.set([c.memory ? c.channel : slot, c.channel, slot], b);
+  }
+  // en VFO la radio ajusta la frecuencia al paso (FREQUENCY_RoundToStep); aqui se avisa antes
+  function fitsStep(f, i) {
+    const s = STEPS[i]; if (s === 1) return true;
+    if (s !== 833) return f % s === 0;
+    const base = Math.floor(f / 2500) * 2500, n = Math.floor((f - base) / 700); return base + n * 833 + (n === 3 ? 1 : 0) === f;
+  }
+
+  // ---- ajustes: cada uno sabe leerse y escribirse, con los mismos limites y valores por defecto que
+  // BOARD_EEPROM_Init(). only: "ham" o "mesh" si solo existe en esa version
+  const list = (...t) => t.map((x, i) => [i, x]);
+  const ACTIONS = [[0, "Nada"], [1, "Linterna"], [2, "Cambiar potencia"], [3, "Monitor (abrir silenciador)"], [4, "Escanear"], [7, "Radio FM"], [9, "Bloquear teclado"], [10, "Cambiar entre A y B"], [11, "VFO / memoria"], [12, "Cambiar modo (FM, AM, USB)"], [13, "Cambiar ancho de banda"]];
+  const byte = (at, max, def, min = 0) => ({ get: (e) => (e[at] >= min && e[at] <= max ? e[at] : def), put: (e, v) => { e[at] = v; } });
+  const bits = (at, shift, max, def) => { const m = max === 1 ? 1 : 3; return { get: (e) => { const x = (e[at] >> shift) & m; return x <= max ? x : def; }, put: (e, v) => { e[at] = (e[at] & ~(m << shift)) | (v << shift); } }; };
+  const action = (at, def) => ({ kind: "action", get: (e, ham) => (e[at] < (ham ? 16 : 15) ? e[at] : def), put: (e, v) => { e[at] = v; } });
+  const tens = (at, def) => ({ kind: "num", min: 0, max: 1000, step: 10, unit: "ms", get: (e) => (e[at] < 101 ? e[at] * 10 : def), put: (e, v) => { e[at] = v / 10; } });
+  const dtmf = (at, def) => ({ kind: "dtmf", get: (e) => { const s = getText(e, at, 16); return /^[0-9A-D*#]+$/.test(s) ? s : def; }, put: (e, v) => putText(e, at, 16, v) });
+  const pick = (at, opts, def) => ({ kind: "sel", opts, ...byte(at, opts.length - 1, def) }), onoff = (at, def) => ({ kind: "on", ...byte(at, 1, def) }), chan = (at) => ({ kind: "chan", ...byte(at, 199, 255) });
+  const GROUPS = { rx: "Recepción", tx: "Transmisión", scan: "Escaneo", screen: "Pantalla y sonido", keys: "Teclas", battery: "Batería", cw: "Telegrafía", dtmf: "Tonos DTMF", bands: "Dónde puede transmitir" };
+  const SETTINGS = [
+    // id, grupo, texto, nombre en el menu de la radio, datos
+    ["sql", "rx", "Silenciador", "Sql", { kind: "num", min: 0, max: 9, ...byte(0xe71, 9, 1), help: "0 lo deja siempre abierto." }],
+    ["rxmode", "rx", "Escucha", "RxMode", { kind: "sel", opts: list("Solo la frecuencia principal", "Las dos, y responde en la que llama", "Recibe en una y transmite en la otra", "Las dos, y transmite siempre en la principal"),
+      get: (e) => (e[0xe7c] < 3 ? +(e[0xe7c] > 0) : 1) + (e[0xe7a] < 3 && e[0xe7a] > 0 ? 2 : 0), put: (e, v) => { const n = (e[0xeab] < 2 ? e[0xeab] : 0) + 1; e[0xe7c] = v & 1 ? n : 0; e[0xe7a] = v & 2 ? n : 0; } }],
+    ["main", "rx", "Frecuencia principal", "", { kind: "sel", opts: list("A (arriba)", "B (abajo)"), get: (e) => (e[0xeab] < 2 ? e[0xeab] : 0), put: (e, v) => { e[0xeab] = v; for (const a of [0xe7a, 0xe7c]) if (e[a] === 1 || e[a] === 2) e[a] = v + 1; } }],
+    ["agc", "rx", "Control de ganancia (AGC)", "RxAGC", pick(0xea1, list("Apagado", "Lento", "Rápido"), 1)],
+    ["rxoff", "rx", "Conversor en recepción, MHz", "RxOffs", { kind: "mhz", max: 15000000, help: "0 si no usas conversor. Con otro valor, la radio no transmite.", get: (e) => { const x = view(e).getUint32(0xe9c, true); return x > 15000000 ? 0 : x; }, put: (e, v) => view(e).setUint32(0xe9c, v, true) }],
+    ["vfoopen", "rx", "Permitir teclear frecuencias (VFO)", "", { ...onoff(0xe7f, 1), help: "Apagado, solo se pueden usar los canales guardados." }],
+    ["call", "rx", "Canal favorito", "1 Call", { ...chan(0xe70), ...byte(0xe70, 199, 0), always: true, help: "Se llama con F y 9." }],
+    ["fm", "rx", "Emisora de FM, MHz", "", { kind: "num", min: 87.5, max: 108, step: 0.1, get: (e) => { const x = view(e).getUint16(0xe88, true); return (x < 875 || x > 1080 ? 875 : x) / 10; }, put: (e, v) => view(e).setUint16(0xe88, Math.round(v * 10), true) }],
+    ["tot", "tx", "Tiempo máximo transmitiendo", "TxTOut", pick(0xe72, list("30 segundos", ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 15].map((n) => (n === 1 ? "1 minuto" : n + " minutos"))), 1)],
+    ["mic", "tx", "Ganancia del micrófono", "Mic", pick(0xe77, list("+1,5 dB", "+4 dB", "+8 dB", "+12 dB", "+15,5 dB"), 4)],
+    ["roger", "tx", "Tono al soltar el PTT", "Roger", pick(0xea9, list("Ninguno", "Roger", "MDC"), 0)],
+    ["sqtone", "tx", "Tono de cierre del silenciador", "SqTone", { kind: "sel", opts: CTCSS.map((x, i) => [i, (x / 10).toFixed(1) + " Hz"]), ...byte(0xead, CTCSS.length - 1, 50) }],
+    ["resume", "scan", "Al encontrar una señal", "ScnRev", pick(0xe95, list("Sigue pasados unos segundos", "Sigue cuando se va la señal", "Se queda ahí"), 1)],
+    ["slist", "scan", "Lista que se escanea", "", pick(0xf18, list("Lista 1", "Lista 2", "Todos los canales"), 0)],
+    ["pri1", "scan", "Lista 1: usar canales prioritarios", "", onoff(0xf19, 0)], ["pri1a", "scan", "Lista 1: prioritario 1", "", chan(0xf1a)], ["pri1b", "scan", "Lista 1: prioritario 2", "", chan(0xf1b)],
+    ["pri2", "scan", "Lista 2: usar canales prioritarios", "", onoff(0xf1c, 0)], ["pri2a", "scan", "Lista 2: prioritario 1", "", chan(0xf1d)], ["pri2b", "scan", "Lista 2: prioritario 2", "", chan(0xf1e)],
+    ["bltime", "screen", "La luz se apaga a los", "BackLt", pick(0xe7d, list("Siempre apagada", "5 segundos", "10 segundos", "20 segundos", "1 minuto", "2 minutos", "4 minutos", "Siempre encendida"), 3)],
+    ["blmax", "screen", "Brillo encendida", "BLMax", { kind: "num", min: 1, max: 10, get: (e) => ((e[0xe78] & 15) <= 10 ? e[0xe78] & 15 : 10), put: (e, v) => { e[0xe78] = (e[0xe78] & 0xf0) | v; } }],
+    ["blmin", "screen", "Brillo en reposo", "BLMin", { kind: "num", min: 0, max: 9, help: "Tiene que ser menor que el otro.", get: (e) => { const max = (e[0xe78] & 15) <= 10 ? e[0xe78] & 15 : 10; return e[0xe78] >> 4 < max ? e[0xe78] >> 4 : 0; }, put: (e, v) => { e[0xe78] = (e[0xe78] & 15) | (v << 4); } }],
+    ["bltrx", "screen", "Encender la luz al", "BltTRX", { kind: "sel", opts: list("No", "Transmitir", "Recibir", "Transmitir y recibir"), ...bits(0xf47, 6, 3, 0) }],
+    ["disp", "screen", "Los canales se muestran con", "ChDisp", pick(0xe79, list("Frecuencia", "Número", "Nombre", "Nombre y frecuencia"), 0)],
+    ["battxt", "screen", "Batería en la barra", "BatTxt", { kind: "sel", opts: list("Solo el dibujo", "Voltios", "Porcentaje"), ...bits(0xf47, 2, 2, 2) }],
+    ["ponmsg", "screen", "Al encender", "POnMsg", pick(0xe97, list("Pantalla en negro", "Logo", "Logo (igual que la anterior)", "Directo a la radio"), 2)],
+    ["beep", "screen", "Pitido de las teclas", "Beep", { kind: "on", ...bits(0xe90, 0, 1, 1) }],
+    ["f1s", "keys", "Lateral superior, corta", "F1Shrt", action(0xe91, 3)], ["f1l", "keys", "Lateral superior, larga", "F1Long", action(0xe92, 1)],
+    ["f2s", "keys", "Lateral inferior, corta", "F2Shrt", action(0xe93, 4)], ["f2l", "keys", "Lateral inferior, larga", "F2Long", action(0xe94, 0)],
+    ["mlong", "keys", "Menú, larga", "M Long", { kind: "action", get: (e, ham) => (e[0xe90] >> 1 < (ham ? 16 : 15) ? e[0xe90] >> 1 : 0), put: (e, v) => { e[0xe90] = (e[0xe90] & 1) | (v << 1); } }],
+    ["autolock", "keys", "Bloquear el teclado solo", "KeyLck", onoff(0xe96, 0)], ["lock", "keys", "Teclado bloqueado ahora", "", onoff(0xe74, 0)],
+    ["save", "battery", "Ahorro en espera", "BatSav", { ...pick(0xe7b, list("Apagado", "50 %", "67 %", "75 %", "80 %"), 4), help: "Más ahorro, más tarda en oír el principio de una llamada." }], ["battype", "battery", "Batería instalada", "BatTyp", pick(0xeac, list("1600 mAh", "2200 mAh"), 0)],
+    ["cw", "cw", "Manipulador", "CW", { ...pick(0xeae, list("Apagado", "Tecla PTT o vertical externo", "Paddle", "Paddle, punto y raya cambiados"), 0), only: "ham" }], ["wpm", "cw", "Palabras por minuto", "CW WPM", { kind: "num", min: 5, max: 40, ...byte(0xeaf, 40, 15, 5), only: "ham" }],
+    ["upcode", "dtmf", "Código al empezar", "", { ...dtmf(0xef8, "12345"), help: "Lo envían los canales con PTT ID." }], ["downcode", "dtmf", "Código al terminar", "", dtmf(0xf08, "54321")],
+    ["side", "dtmf", "Oír los tonos que se envían", "", onoff(0xed0, 1)], ["live", "dtmf", "Mostrar los tonos recibidos", "D Live", { kind: "on", ...bits(0xf47, 1, 1, 1) }],
+    ["dpre", "dtmf", "Espera antes del código", "", tens(0xed5, 300)], ["dfirst", "dtmf", "Duración del primer tono", "", tens(0xed6, 100)], ["dhash", "dtmf", "Duración de * y #", "", tens(0xed7, 100)], ["dper", "dtmf", "Duración de los demás", "", tens(0xed8, 100)], ["dint", "dtmf", "Pausa entre tonos", "", tens(0xed9, 100)],
+    ["flock", "bands", "Bandas permitidas", "F Lock", pick(0xf40, list("137-174 y 400-470 MHz, más las de abajo", "FCC: 144-148 y 420-450", "CE: 144-146 y 430-440", "Reino Unido: 144-148 y 430-440", "137-174 y 400-430", "137-174 y 400-438", "Solo PMR446", "Ninguna: no transmite"), 0)],
+    ["tx200", "bands", "También 174-350 MHz", "Tx 200", onoff(0xf43, 0)], ["tx350", "bands", "También 350-400 MHz", "Tx 350", onoff(0xf41, 0)], ["tx500", "bands", "También 470-600 MHz", "Tx 500", onoff(0xf44, 0)], ["en350", "bands", "Recibir en 350-400 MHz", "350 En", onoff(0xf45, 1)],
+    ["scren", "tx", "Permitir el inversor de voz", "ScraEn", { ...onoff(0xf46, 1), only: "mesh" }],
+  ].map(([id, group, label, menu, x]) => ({ id, group, label, menu, ...x }));
+  const settingsFor = (ham) => SETTINGS.filter((s) => !s.only || s.only === (ham ? "ham" : "mesh"));
+  const optionsOf = (s, ham) => (s.kind === "action" ? (ham ? [...ACTIONS, [14, "Analizador de banda"], [15, "Modo CW"]] : ACTIONS) : s.opts);
+  const getSettings = (e, ham) => Object.fromEntries(settingsFor(ham).map((s) => [s.id, s.get(e, ham)]));
+  // solo toca lo que cambia: lo demas se queda byte a byte como estaba
+  function putSettings(e, v, ham) { const old = getSettings(e, ham), both = v.blmin !== old.blmin || v.blmax !== old.blmax; for (const s of settingsFor(ham)) if (v[s.id] !== old[s.id] || (both && /^bl(min|max)$/.test(s.id))) s.put(e, v[s.id]); }
+  function checkSettings(v, ham) {
+    for (const s of settingsFor(ham)) {
+      const x = v[s.id], bad = (why) => ({ id: s.id, text: `${GROUPS[s.group]}, «${s.label}»: ${why}` });
+      if (s.kind === "num" && !(x >= s.min && x <= s.max && Math.abs(x / (s.step ?? 1) - Math.round(x / (s.step ?? 1))) < 1e-6)) return bad(`pon un número de ${String(s.min).replace(".", ",")} a ${s.max}${s.step === 10 ? ", de 10 en 10" : ""}.`);
+      if (s.kind === "mhz" && !(x >= 0 && x <= s.max)) return bad(`pon de 0 a ${s.max / 100000} MHz.`);
+      if (s.kind === "dtmf" && !/^[0-9A-D*#]{1,16}$/.test(x)) return bad("de 1 a 16 caracteres, solo 0-9, A-D, * y #.");
+    }
+    return v.blmin < v.blmax ? null : { id: "blmin", text: "El brillo en reposo tiene que ser menor que el de encendida." };
+  }
+  const showSetting = (s, x, ham) => (s.kind === "on" ? (x ? "Sí" : "No") : s.kind === "chan" ? (x > 199 ? "Ninguno" : "Canal " + (x + 1)) : s.kind === "mhz" ? showMHz(x) : s.kind === "num" ? String(x).replace(".", ",") + (s.unit ? " " + s.unit : "") : s.kind === "dtmf" ? x : optionsOf(s, ham).find((o) => o[0] === x)?.[1] ?? `Otro (${x})`);
+  // lista legible de lo que se va a escribir
+  function describe(a, b, ham, mesh = true) {
+    const out = [], json = JSON.stringify;
+    if (mesh) {
+      if (!same(a.subarray(MESH, MESH_CH + 7 * 48), b.subarray(MESH, MESH_CH + 7 * 48))) out.push("Mensajería: ajustes o canales de la malla.");
+      const x = getSettings(a, ham), y = getSettings(b, ham); for (const s of settingsFor(ham)) if (x[s.id] !== y[s.id]) out.push(`${s.label}: de «${showSetting(s, x[s.id], ham)}» a «${showSetting(s, y[s.id], ham)}».`);
+      for (const v of [0, 1]) if (json(getVfo(a, v)) !== json(getVfo(b, v))) out.push(`Frecuencia ${"AB"[v]}: ahora ${getVfo(b, v).memory ? "en el canal " + (getVfo(b, v).channel + 1) : showMHz(getVfo(b, v).rx) + " MHz"}.`);
+    }
+    for (let i = 0; i < 200; i++) { const x = getChannel(a, i), y = getChannel(b, i); if (json(x) !== json(y)) out.push(`Canal ${i + 1}${(y ?? x).name ? " " + (y ?? x).name : ""}: ${!y ? "se borra" : !x ? "nuevo" : "cambia"}.`); }
+    return out;
+  }
+
+  // ---- CSV de CHIRP. Lo que no tiene sitio en ese formato (listas, compresor, PTT ID) no se exporta
+  const CSV_HEAD = ["Location", "Name", "Frequency", "Duplex", "Offset", "Tone", "rToneFreq", "cToneFreq", "DtcsCode", "DtcsPolarity", "RxDtcsCode", "CrossMode", "Mode", "TStep", "Skip", "Power", "Comment", "URCALL", "RPT1CALL", "RPT2CALL", "DVCODE"];
+  const WATTS = [0.125, 0.25, 0.5, 1, 2.5, 5], octal = (i) => DCS[i].toString(8).padStart(3, "0");
+  function toCsv(channels) {
+    const q = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s), kind = (t) => (!t ? "" : t[0] === "C" ? "Tone" : "DTCS"), hz = (t) => (kind(t) === "Tone" ? (CTCSS[+t.slice(1)] / 10).toFixed(1) : "88.5"), code = (t) => (kind(t) === "DTCS" ? octal(+t.slice(1)) : "023");
+    return [CSV_HEAD.join(","), ...channels.map(([i, c]) => {
+      const { ttx, trx } = c, k = [kind(ttx), kind(trx)], mode = !ttx && !trx ? "" : k[0] === "Tone" && !trx ? "Tone" : k[0] === "Tone" && ttx === trx ? "TSQL" : k[0] === "DTCS" && k[1] === "DTCS" && ttx.slice(1) === trx.slice(1) ? "DTCS" : "Cross";
+      return [i + 1, q(c.name), (c.rx / 100000).toFixed(6), ["", "+", "-"][c.dir], (c.off / 100000).toFixed(6), mode, hz(ttx), hz(mode === "Tone" ? "" : trx), code(ttx), (ttx[0] === "I" ? "R" : "N") + (trx[0] === "I" ? "R" : "N"), code(trx), mode === "Cross" ? k.join("->") : "Tone->Tone", ["FM", "AM", "USB"][c.mod] === "FM" ? (c.bw ? "NFM" : "FM") : ["FM", "AM", "USB"][c.mod], (STEPS[c.step] / 100).toFixed(2), "", WATTS[c.pow] + "W", "", "", "", "", ""].join(",");
+    })].join("\r\n") + "\r\n";
+  }
+  function parseCsv(text) {
+    const rows = [[""]]; let quoted = false; text = text.replace(/^\ufeff/, "");
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i], row = rows.at(-1);
+      if (quoted) { if (c === '"' && text[i + 1] === '"') { row[row.length - 1] += '"'; i++; } else if (c === '"') quoted = false; else row[row.length - 1] += c; }
+      else if (c === '"') quoted = true; else if (c === ",") row.push(""); else if (c === "\n") rows.push([""]); else if (c !== "\r") row[row.length - 1] += c;
+    }
+    return rows.filter((r) => r.length > 1);
+  }
+  // devuelve [[indice, canal]...] y avisos de lo que no se ha podido traer tal cual
+  function fromCsv(text) {
+    const [head = [], ...rows] = parseCsv(text), warnings = [], channels = []; if (!head.includes("Location") || !head.includes("Frequency")) throw new Error("Ese archivo no es un CSV de canales de CHIRP.");
+    for (const r of rows) {
+      const g = (n) => (r[head.indexOf(n)] ?? "").trim(), n = Number(g("Location")), warn = (s) => warnings.push(`Canal ${g("Location")}: ${s}`), khz = (s) => Math.round(parseFloat(s) * 100000);
+      if (!Number.isInteger(n) || n < 1 || n > 200) { warn("el número no está entre 1 y 200; se omite."); continue; }
+      const c = { ...blankRecord(), rx: khz(g("Frequency")), sl1: false, sl2: false, name: cleanText(g("Name"), 10) };
+      if (!validFreq(c.rx)) { warn("la radio no llega a esa frecuencia; se omite."); continue; }
+      const dup = g("Duplex"), off = khz(g("Offset") || "0") || 0;
+      if (dup === "split") { if (validFreq(off)) { c.off = Math.abs(off - c.rx); c.dir = off > c.rx ? 1 : off < c.rx ? 2 : 0; } else warn("la frecuencia de transmisión no vale; queda en simplex."); }
+      else { c.off = Math.abs(off); c.dir = dup === "+" ? 1 : dup === "-" ? 2 : 0; if (dup === "off") warn("era solo de recepción y aquí podrá transmitir."); else if (dup && !c.dir) warn("no se entiende el desplazamiento; queda en simplex."); }
+      const hz = (s) => { const i = CTCSS.indexOf(Math.round(parseFloat(s) * 10)); if (i < 0) warn(`el tono ${s} no existe en la radio; queda sin tono.`); return i < 0 ? "" : "C" + i; };
+      const dcs = (s, p) => { const i = DCS.indexOf(parseInt(s, 8)); if (i < 0) warn(`el código DCS ${s} no existe en la radio; queda sin tono.`); return i < 0 ? "" : (p === "R" ? "I" : "N") + i; };
+      const t = g("Tone"), pol = g("DtcsPolarity") || "NN", side = (k, tx) => (k === "Tone" ? hz(g(tx ? "rToneFreq" : "cToneFreq")) : k === "DTCS" ? dcs(g(tx ? "DtcsCode" : "RxDtcsCode") || g("DtcsCode"), pol[tx ? 0 : 1]) : "");
+      if (t === "Tone") c.ttx = side("Tone", true); else if (t === "TSQL") c.ttx = c.trx = side("Tone", false);
+      else if (t === "DTCS") { c.ttx = side("DTCS", true); c.trx = c.ttx && (pol[1] === "R" ? "I" : "N") + c.ttx.slice(1); }
+      else if (t === "Cross") { const [a, b] = (g("CrossMode") || "->").split("->"); c.ttx = side(a, true); c.trx = side(b, false); } else if (t) warn(`el tipo de tono ${t} no se admite; queda sin tono.`);
+      const m = g("Mode") || "FM"; c.mod = m === "AM" ? 1 : m === "USB" ? 2 : 0; c.bw = m === "NFM" ? 1 : 0; if (!["FM", "NFM", "AM", "USB"].includes(m)) warn(`el modo ${m} no se admite; queda en FM.`);
+      const s = STEPS.indexOf(Math.round(parseFloat(g("TStep")) * 100)); if (s >= 0) c.step = s;
+      const w = parseFloat(g("Power")); if (w > 0) c.pow = WATTS.reduce((b, x, i) => (Math.abs(x - w) < Math.abs(WATTS[b] - w) ? i : b), 0);
+      channels.push([n - 1, c]);
+    }
+    return { channels, warnings };
+  }
+
+  // ---- configuracion en un archivo, para prepararla sin radio o repetirla en varias. No lleva calibracion
+  function toConfig(e, ham) { let s = ""; for (const x of e.subarray(0, WRITE_END)) s += String.fromCharCode(x); return JSON.stringify({ tipo: "uvk5-config", version: 1, firmware: ham ? "ham" : "mesh", datos: btoa(s) }); }
+  function fromConfig(text) {
+    const j = JSON.parse(text), b = j.tipo === "uvk5-config" && j.version === 1 ? Uint8Array.from(atob(j.datos), (c) => c.charCodeAt(0)) : []; if (b.length !== WRITE_END) throw new Error("Ese archivo no es una configuración válida.");
+    const e = new Uint8Array(SIZE).fill(0xff); e.set(b); return { e, ham: j.firmware === "ham" };
+  }
+  // como restore(), pero ademas cada radio conserva su nombre: es la misma configuracion en otra radio
+  function applyConfig(current, cfg, rnd, ham = false) {
+    const e = restore(current, cfg, rnd);
+    if (hasMesh(current) && current[MESH + 8] && !(ham && !getMesh(current, true).name)) { e.set(current.subarray(MESH + 8, MESH + 16), MESH + 8); e[MESH + 28] = current[MESH + 28]; }
+    return e;
+  }
+  // "433.5" -> 43350000 (unidades de 10 Hz); NaN si no vale
+  const parseMHz = (s) => { const m = /^\s*(\d{1,4})(?:[.,](\d{0,5}))?\s*$/.exec(s); return m ? +m[1] * 100000 + +(m[2] ?? "").padEnd(5, "0") : NaN; };
+  const showMHz = (f) => (f / 100000).toFixed(5);
+  const toB64 = (b) => btoa(String.fromCharCode(...b));
+  const fromB64 = (s) => { try { const b = Uint8Array.from(atob(s.trim()), (c) => c.charCodeAt(0)); return b.length === 32 ? b : null; } catch { return null; } };
+  return { SIZE, MESH, WRITE_END, CTCSS, DCS, STEPS, GROUPS, settingsFor, optionsOf, getSettings, putSettings, checkSettings, showSetting, describe, blankRecord, getVfo, putVfo, fitsStep, toCsv, fromCsv, toConfig, fromConfig, applyConfig, encode, decode, Link, changed, hasMesh, initMesh, parseCall, getMesh, putMesh, restore, getChannel, putChannel, parseMHz, showMHz, toB64, fromB64, phraseOk, phraseKey, aesKey, aesBlock, cleanText, validFreq };
+})();
+</script>
+<script id="i18n">
+// Idiomas. El codigo escribe siempre en espanol; aqui se traduce lo que se ve. Sin DOM hasta watch(), para probarlo aparte.
+// {} es una parte variable, que a su vez se traduce si esta en la lista. tests/i18n.test.mjs avisa de lo que falte.
+const I18N = (() => {
+  const EN = {
+    "Configurador UV-K5": "UV-K5 Configurator", "Conectar y leer": "Connect and read", "Escribir en la radio": "Write to the radio", "Copia de seguridad": "Backup", "Abrir archivo…": "Open file…", "Guardar configuración": "Save configuration",
+    "Conecta el cable con la radio encendida de forma normal y pulsa «Conectar y leer».": "Plug in the cable with the radio switched on as usual and press “Connect and read”.",
+    "Todo ocurre en este equipo: la página no envía nada a internet. Antes de escribir por primera vez, guarda una copia de seguridad: incluye la calibración de esa radio.": "Everything happens on this computer: the page sends nothing to the internet. Before writing for the first time, save a backup: it includes that radio’s calibration.",
+    "¿No tienes la radio a mano?": "Don’t have the radio with you?", "Versión del firmware": "Firmware version", "Firmware normal": "Standard firmware", "Firmware HAM": "HAM firmware", "Preparar una configuración": "Prepare a configuration", "Idioma": "Language",
+    "Mensajería": "Messaging", "Canales de radio": "Radio channels", "Frecuencias A y B": "Frequencies A and B", "Ajustes": "Settings",
+    "Esta radio no tiene ninguno de los dos firmwares K5-MESH, así que aquí solo puedes editar los canales de radio. La malla usa la zona de contactos DTMF, que otros firmwares necesitan.": "This radio has neither of the two K5-MESH firmwares, so you can only edit the radio channels here. The mesh uses the DTMF contacts area, which other firmwares need.",
+    "Este nodo": "This node", "Nombre (máx. 8)": "Name (max. 8)", "Indicativo y SSID (EA1ABC-7)": "Callsign and SSID (EA1ABC-7)", "Rol": "Role", "Saltos": "Hops", "Módem": "Modem",
+    "FSK 300 (experimental, muy lento)": "FSK 300 (experimental, very slow)", "FSK 450 (más alcance)": "FSK 450 (longer range)", "FFSK 1200 (equilibrado)": "FFSK 1200 (balanced)", "FFSK 2400 (rápido)": "FFSK 2400 (fast)", "FSK 2400 (rápido)": "FSK 2400 (fast)",
+    "Frecuencia en MHz (vacío: la del VFO)": "Frequency in MHz (empty: the VFO’s)", "Potencia": "Power", "La del VFO": "Same as the VFO", "M · 2,5 W": "M · 2.5 W", "Corrección de errores (FEC)": "Error correction (FEC)", "Aviso sonoro": "Sound alert", "Encender en modo mensajería": "Start in messaging mode",
+    "Identificador:": "Identifier:", ". Frecuencia, módem y canales deben ser iguales en todas las radios.": ". Frequency, modem and channels must be the same on every radio.",
+    "Canales de la malla": "Mesh channels", "Exportar canales para otra radio": "Export channels for another radio", "Importar canales…": "Import channels…",
+    "Versión HAM: todo se transmite sin cifrar. Los canales cifrados de la otra versión se conservan, pero esta radio no los usa.": "HAM version: everything is sent unencrypted. Encrypted channels from the other version are kept, but this radio doesn’t use them.",
+    "Una frase se puede teclear también en la radio, y protege tanto como cueste adivinarla: usa cuatro o cinco palabras al azar. Tiene que ser idéntica en todas, con sus mayúsculas y espacios. Lo más seguro es una clave AES-256 generada aquí.": "A phrase can also be typed on the radio, and it is only as strong as it is hard to guess: use four or five random words. It must be identical on every radio, including capitals and spaces. An AES-256 key generated here is the most secure option.",
+    "El archivo exportado contiene las claves: quien lo tenga puede leer vuestros mensajes.": "The exported file contains the keys: anyone who has it can read your messages.",
+    "Aquí se guardan las frecuencias de voz. La radio sigue aplicando sus propios límites de transmisión. Cambia el número de un canal para moverlo; si está ocupado, se intercambian.": "Voice frequencies are stored here. The radio still applies its own transmit limits. Change a channel’s number to move it; if that number is taken, the two are swapped.",
+    "Buscar por nombre o frecuencia": "Search by name or frequency", "Buscar canales": "Search channels", "N.º": "No.", "Nombre": "Name", "Desplaz.": "Offset", "Tono RX": "RX tone", "Tono TX": "TX tone", "Modo": "Mode", "Ancho": "Width", "Listas": "Lists",
+    "Añadir canal": "Add channel", "Exportar a CSV": "Export to CSV", "Importar CSV…": "Import CSV…", "El CSV es el de CHIRP. No incluye las listas de escaneo ni las opciones de «Más», salvo el paso.": "The CSV uses CHIRP’s format. It leaves out the scan lists and the options under “More”, except the step.",
+    "Al lado de cada ajuste está el nombre que tiene en el menú de la radio, si lo tiene.": "Next to each setting is its name in the radio’s menu, if it has one.",
+    "Se va a escribir en la radio": "About to write to the radio", "Después se reinicia. No desconectes el cable hasta que termine.": "It then restarts. Don’t unplug the cable until it finishes.", "Escribir": "Write", "Cancelar": "Cancel",
+    // canales, A y B
+    "Más": "More", "Duplicar": "Duplicate", "Quitar": "Remove", "Paso": "Step", "PTT ID": "PTT ID", "Compresor": "Compander", "Inversor de voz": "Voice inverter", "No transmitir si está ocupado": "Don’t transmit if busy", "Invertir RX y TX": "Swap RX and TX", "No": "No", "Sí": "Yes",
+    "Al empezar": "At the start", "Al terminar": "At the end", "Al empezar y al terminar": "At the start and the end", "Pitidos Apollo": "Apollo beeps", "Al transmitir": "When transmitting", "Al recibir": "When receiving", "En los dos": "Both",
+    "Una frecuencia": "A frequency", "Un canal guardado": "A stored channel", "Muestra": "Shows", "Canal": "Channel", "A (arriba)": "A (top)", "B (abajo)": "B (bottom)", "Frecuencia, MHz": "Frequency, MHz", "Desplazamiento": "Offset", "Cuánto, MHz": "Amount, MHz", "Ninguno": "None",
+    "{} de {} canales": "{} of {} channels", "{} (vacío)": "{} (empty)", "Otro ({})": "Other ({})", "{} del canal {}": "{} of channel {}", "{} de A": "{} of A", "{} de B": "{} of B", "Número": "Number", "Frecuencia": "Frequency", "Sentido": "Direction", "Lista 1": "List 1", "Lista 2": "List 2", "Más opciones": "More options", "Qué muestra": "What it shows",
+    "Duplicar el canal {}": "Duplicate channel {}", "Quitar el canal {}": "Remove channel {}",
+    // mensajeria
+    "Activo": "Active", "Generar clave": "Generate key", "Clave del canal {}": "Key for channel {}", "Nombre del canal {}": "Name of channel {}", "Cifrado del canal {}": "Encryption of channel {}", "Sin cifrar": "Not encrypted", "Frase": "Phrase", "Cifrado: no se usa": "Encrypted: not used",
+    "Clave AES-256 en base64": "AES-256 key in base64", "Frase guardada (no se puede ver). Escribe para cambiarla": "Phrase stored (can’t be shown). Type to change it", "Frase de hasta 32 caracteres": "Phrase of up to 32 characters",
+    "La clave actual dejará de servir y habrá que repartir la nueva. ¿Generarla?": "The current key will stop working and you’ll have to share the new one. Generate it?",
+    // ajustes
+    "Recepción": "Receiving", "Transmisión": "Transmitting", "Escaneo": "Scanning", "Pantalla y sonido": "Display and sound", "Teclas": "Keys", "Batería": "Battery", "Telegrafía": "Morse code", "Tonos DTMF": "DTMF tones", "Dónde puede transmitir": "Where it can transmit",
+    "Es lo que la radio deja hacer, no lo que está permitido: eso depende de tu país y de tu licencia.": "This is what the radio lets you do, not what is legal: that depends on your country and your licence.",
+    "Con el canal en FM transmite un tono (MCW), y con el canal en USB, la portadora (CW). La guía explica cómo conectar el paddle.": "On an FM channel it sends a tone (MCW); on a USB channel, the carrier (CW). The manual explains how to connect the paddle.",
+    "Silenciador": "Squelch", "0 lo deja siempre abierto.": "0 keeps it always open.", "Escucha": "Listens to", "Solo la frecuencia principal": "The main frequency only", "Las dos, y responde en la que llama": "Both, and replies on the one that calls", "Recibe en una y transmite en la otra": "Receives on one, transmits on the other", "Las dos, y transmite siempre en la principal": "Both, and always transmits on the main one", "Frecuencia principal": "Main frequency",
+    "Control de ganancia (AGC)": "Gain control (AGC)", "Apagado": "Off", "Lento": "Slow", "Rápido": "Fast", "Conversor en recepción, MHz": "Receive converter, MHz", "0 si no usas conversor. Con otro valor, la radio no transmite.": "0 if you don’t use a converter. With any other value the radio won’t transmit.",
+    "Permitir teclear frecuencias (VFO)": "Allow typing frequencies (VFO)", "Apagado, solo se pueden usar los canales guardados.": "When off, only stored channels can be used.", "Canal favorito": "Favourite channel", "Se llama con F y 9.": "Press F and 9 to go to it.", "Emisora de FM, MHz": "FM station, MHz",
+    "Tiempo máximo transmitiendo": "Maximum transmit time", "{} segundos": "{} seconds", "1 minuto": "1 minute", "{} minutos": "{} minutes", "Ganancia del micrófono": "Microphone gain", "Tono al soltar el PTT": "Tone on releasing the PTT", "Tono de cierre del silenciador": "Squelch tail tone",
+    "Al encontrar una señal": "On finding a signal", "Sigue pasados unos segundos": "Moves on after a few seconds", "Sigue cuando se va la señal": "Moves on when the signal ends", "Se queda ahí": "Stays there", "Lista que se escanea": "List to scan", "Todos los canales": "All channels",
+    "Lista 1: usar canales prioritarios": "List 1: use priority channels", "Lista 1: prioritario 1": "List 1: priority 1", "Lista 1: prioritario 2": "List 1: priority 2", "Lista 2: usar canales prioritarios": "List 2: use priority channels", "Lista 2: prioritario 1": "List 2: priority 1", "Lista 2: prioritario 2": "List 2: priority 2",
+    "La luz se apaga a los": "Backlight turns off after", "Siempre apagada": "Always off", "Siempre encendida": "Always on", "Brillo encendida": "Brightness when on", "Brillo en reposo": "Brightness when idle", "Tiene que ser menor que el otro.": "Must be lower than the other one.", "Encender la luz al": "Turn the backlight on when", "Transmitir": "Transmitting", "Recibir": "Receiving", "Transmitir y recibir": "Transmitting and receiving",
+    "Los canales se muestran con": "Channels are shown by", "Nombre y frecuencia": "Name and frequency", "Batería en la barra": "Battery in the status bar", "Solo el dibujo": "Icon only", "Voltios": "Volts", "Porcentaje": "Percentage", "Al encender": "At power-on", "Pantalla en negro": "Black screen", "Logo (igual que la anterior)": "Logo (same as the previous one)", "Directo a la radio": "Straight to the radio", "Pitido de las teclas": "Key beep",
+    "Lateral superior, corta": "Upper side key, short", "Lateral superior, larga": "Upper side key, long", "Lateral inferior, corta": "Lower side key, short", "Lateral inferior, larga": "Lower side key, long", "Menú, larga": "Menu key, long", "Bloquear el teclado solo": "Lock the keypad automatically", "Teclado bloqueado ahora": "Keypad locked now",
+    "Nada": "Nothing", "Linterna": "Flashlight", "Cambiar potencia": "Change power", "Monitor (abrir silenciador)": "Monitor (open squelch)", "Escanear": "Scan", "Radio FM": "FM radio", "Bloquear teclado": "Lock keypad", "Cambiar entre A y B": "Switch between A and B", "VFO / memoria": "VFO / memory", "Cambiar modo (FM, AM, USB)": "Change mode (FM, AM, USB)", "Cambiar ancho de banda": "Change bandwidth", "Analizador de banda": "Band scope", "Modo CW": "CW mode",
+    "Ahorro en espera": "Standby saving", "Más ahorro, más tarda en oír el principio de una llamada.": "The more it saves, the longer it takes to hear the start of a call.", "Batería instalada": "Battery fitted", "Manipulador": "Key", "Tecla PTT o vertical externo": "PTT key or external straight key", "Paddle, punto y raya cambiados": "Paddle, dot and dash swapped", "Palabras por minuto": "Words per minute",
+    "Código al empezar": "Code at the start", "Lo envían los canales con PTT ID.": "Sent by channels with PTT ID.", "Código al terminar": "Code at the end", "Oír los tonos que se envían": "Hear the tones being sent", "Mostrar los tonos recibidos": "Show received tones", "Espera antes del código": "Delay before the code", "Duración del primer tono": "Length of the first tone", "Duración de * y #": "Length of * and #", "Duración de los demás": "Length of the others", "Pausa entre tonos": "Pause between tones",
+    "Bandas permitidas": "Allowed bands", "137-174 y 400-470 MHz, más las de abajo": "137-174 and 400-470 MHz, plus those below", "FCC: 144-148 y 420-450": "FCC: 144-148 and 420-450", "CE: 144-146 y 430-440": "CE: 144-146 and 430-440", "Reino Unido: 144-148 y 430-440": "UK: 144-148 and 430-440", "137-174 y 400-430": "137-174 and 400-430", "137-174 y 400-438": "137-174 and 400-438", "Solo PMR446": "PMR446 only", "Ninguna: no transmite": "None: doesn’t transmit",
+    "También 174-350 MHz": "Also 174-350 MHz", "También 350-400 MHz": "Also 350-400 MHz", "También 470-600 MHz": "Also 470-600 MHz", "Recibir en 350-400 MHz": "Receive on 350-400 MHz", "Permitir el inversor de voz": "Allow the voice inverter",
+    // estado y avisos
+    "otro firmware": "other firmware", "normal": "standard", "normal · sin radio": "standard · no radio", "HAM · sin radio": "HAM · no radio", "Leyendo la radio…": "Reading the radio…", "Radio leída ({}). Guarda una copia de seguridad antes de cambiar nada.": "Radio read ({}). Save a backup before changing anything.",
+    "Se perderán los cambios que no has escrito. ¿Leer la radio de todas formas?": "Changes you haven’t written will be lost. Read the radio anyway?", "¿Pasar a esta radio la configuración que has preparado? Conservará su nombre, su identidad y su calibración. Podrás revisarla antes de escribir.": "Apply the configuration you prepared to this radio? It will keep its name, identity and calibration. You can review it before writing.",
+    "Configuración pasada a esta radio. Revísala y pulsa «Escribir en la radio».": "Configuration applied to this radio. Review it and press “Write to the radio”.", "Configuración nueva con los valores de fábrica. Guárdala en un archivo, o conecta una radio para pasársela.": "New configuration with the factory values. Save it to a file, or connect a radio to apply it.",
+    "No hay cambios que escribir.": "There are no changes to write.", "Pequeños arreglos en la memoria, sin cambios visibles.": "Small memory fixes, no visible changes.", "La radio conectada tiene otro firmware. Vuelve a leerla antes de escribir.": "The connected radio has a different firmware. Read it again before writing.", "Escribiendo… no desconectes el cable.": "Writing… don’t unplug the cable.", "Hecho: {} bytes escritos y comprobados. La radio se está reiniciando.": "Done: {} bytes written and verified. The radio is restarting.",
+    "Configuración guardada.": "Configuration saved.", "Configuración guardada. El archivo contiene las claves de tus canales: guárdalo como tal.": "Configuration saved. The file contains your channel keys: keep it safe.", "Se perderán los cambios que no has guardado. ¿Abrir el archivo?": "Changes you haven’t saved will be lost. Open the file?",
+    "Ese archivo no es una copia de seguridad (8192 bytes) ni una configuración guardada aquí.": "That file is neither a backup (8192 bytes) nor a configuration saved here.", "Esa configuración es para los firmwares K5-MESH, y la radio conectada tiene otro.": "That configuration is for the K5-MESH firmwares, and the connected radio has a different one.",
+    "Configuración abierta. La radio conserva su nombre, su identidad y su calibración. Pulsa «Escribir en la radio» para aplicarla.": "Configuration opened. The radio keeps its name, identity and calibration. Press “Write to the radio” to apply it.", "Configuración abierta (era de la otra versión: revísala). La radio conserva su nombre, su identidad y su calibración. Pulsa «Escribir en la radio» para aplicarla.": "Configuration opened (it was for the other version: review it). The radio keeps its name, identity and calibration. Press “Write to the radio” to apply it.",
+    "Copia abierta. La calibración y la identidad de malla de la radio conectada no cambian. Pulsa «Escribir en la radio» para aplicarla.": "Backup opened. The connected radio’s calibration and mesh identity don’t change. Press “Write to the radio” to apply it.", "Archivo abierto sin radio, como firmware {}. Puedes editarlo y guardarlo, o conectar una radio para pasárselo.": "File opened without a radio, as {} firmware. You can edit and save it, or connect a radio to apply it.",
+    "Los canales van del 1 al 200.": "Channels go from 1 to 200.", "Los 200 canales están ocupados.": "All 200 channels are in use.", "{} de esos canales ya existen y se sustituirán. ¿Importar?": "{} of those channels already exist and will be replaced. Import?", "{} canales importados.": "{} channels imported.", "{} canales importados, con {} avisos: están debajo de la tabla.": "{} channels imported, with {} warnings: see below the table.",
+    "Canales importados. Pulsa «Escribir en la radio» para aplicarlos.": "Channels imported. Press “Write to the radio” to apply them.", "Ese archivo no es una exportación de canales válida.": "That file is not a valid channel export.", "Ese archivo no es un CSV de canales de CHIRP.": "That file is not a CHIRP channel CSV.", "Ese archivo no es una configuración válida.": "That file is not a valid configuration.",
+    "Este navegador no puede usar el cable. Abre la página con Chrome o Edge en un ordenador.": "This browser can’t use the cable. Open the page with Chrome or Edge on a computer.", "Se ha desconectado el cable.": "The cable was unplugged.", "La radio no responde. Comprueba que está encendida y que el conector entra hasta el fondo.": "The radio isn’t answering. Check that it is on and that the plug is pushed all the way in.",
+    "La radio está pidiendo su contraseña de encendido. Introdúcela y vuelve a probar.": "The radio is asking for its power-on password. Enter it and try again.", "Zona de calibración: no se escribe nunca.": "Calibration area: it is never written.", "La radio ha cambiado desde que la leíste. Vuelve a leerla antes de escribir.": "The radio has changed since you read it. Read it again before writing.", "Lo escrito en {} no coincide al releerlo. No apagues la radio y vuelve a intentarlo.": "What was written at {} doesn’t match when read back. Don’t switch the radio off, and try again.",
+    "Escribe tu indicativo y, si quieres, un SSID del 1 al 15: EA1ABC-7.": "Enter your callsign and, if you like, an SSID from 1 to 15: EA1ABC-7.", "Pon un nombre a este nodo.": "Give this node a name.", "La frecuencia de la malla no es válida.": "The mesh frequency is not valid.", "Activa al menos un canal de la malla.": "Enable at least one mesh channel.",
+    "Revisa el canal {} de la malla: le falta el nombre o una clave válida. En una frase valen letras sin acento, números, espacios y . , ? ! - : / @": "Check mesh channel {}: it needs a name or a valid key. Phrases can use unaccented letters, digits, spaces and . , ? ! - : / @", "Revisa la frecuencia o el desplazamiento del canal {}.": "Check the frequency or offset of channel {}.",
+    "Frecuencia A: {}": "Frequency A: {}", "Frecuencia B: {}": "Frequency B: {}", "la frecuencia o el desplazamiento no valen.": "the frequency or the offset is not valid.", "no encaja con el paso elegido y la radio la redondearía. Elige un paso más pequeño.": "it doesn’t fit the chosen step and the radio would round it. Choose a smaller step.", "ese canal está vacío.": "that channel is empty.",
+    "{}, «{}»: {}": "{}, “{}”: {}", "pon un número de {} a {}.": "enter a number from {} to {}.", "pon un número de {} a {}, de 10 en 10.": "enter a number from {} to {}, in steps of 10.", "pon de 0 a {} MHz.": "enter 0 to {} MHz.", "de 1 a 16 caracteres, solo 0-9, A-D, * y #.": "1 to 16 characters, only 0-9, A-D, * and #.", "El brillo en reposo tiene que ser menor que el de encendida.": "The idle brightness must be lower than the brightness when on.",
+    // resumen de cambios
+    "Mensajería: ajustes o canales de la malla.": "Messaging: mesh settings or channels.", "{}: de «{}» a «{}».": "{}: from “{}” to “{}”.", "Frecuencia A: ahora en el canal {}.": "Frequency A: now on channel {}.", "Frecuencia B: ahora en el canal {}.": "Frequency B: now on channel {}.", "Frecuencia A: ahora {} MHz.": "Frequency A: now {} MHz.", "Frecuencia B: ahora {} MHz.": "Frequency B: now {} MHz.", "Canal {}": "Channel {}", "Canal {}: se borra.": "Channel {}: deleted.", "Canal {}: nuevo.": "Channel {}: new.", "Canal {}: cambia.": "Channel {}: changed.",
+    // importar CSV
+    "Canal {}: el número no está entre 1 y 200; se omite.": "Channel {}: the number is not between 1 and 200; skipped.", "Canal {}: la radio no llega a esa frecuencia; se omite.": "Channel {}: the radio doesn’t reach that frequency; skipped.", "Canal {}: la frecuencia de transmisión no vale; queda en simplex.": "Channel {}: the transmit frequency is not valid; left as simplex.", "Canal {}: era solo de recepción y aquí podrá transmitir.": "Channel {}: it was receive-only, and here it will be able to transmit.", "Canal {}: no se entiende el desplazamiento; queda en simplex.": "Channel {}: the offset is not understood; left as simplex.",
+    "Canal {}: el tono {} no existe en la radio; queda sin tono.": "Channel {}: the radio doesn’t have tone {}; left without a tone.", "Canal {}: el código DCS {} no existe en la radio; queda sin tono.": "Channel {}: the radio doesn’t have DCS code {}; left without a tone.", "Canal {}: el tipo de tono {} no se admite; queda sin tono.": "Channel {}: tone type {} is not supported; left without a tone.", "Canal {}: el modo {} no se admite; queda en FM.": "Channel {}: mode {} is not supported; left as FM.",
+    // nombres de archivo
+    "canales-malla.json": "mesh-channels.json", "canales-{}.csv": "channels-{}.csv", "configuracion-normal-{}.json": "configuration-standard-{}.json", "configuracion-ham-{}.json": "configuration-ham-{}.json",
+  };
+  const NAMES = { es: "Español", en: "English" }, quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // los patrones con mas texto fijo, primero
+  const PATTERNS = Object.entries(EN).filter(([k]) => k.includes("{}")).sort((a, b) => b[0].length - a[0].length).map(([k, v]) => [new RegExp("^" + k.split("{}").map(quote).join("([^]+?)") + "$"), v]);
+  let lang = "es", cache = new Map();
+  function lookup(s) {
+    if (Object.hasOwn(EN, s)) return EN[s];
+    if (/^[+-]?\d+,\d+( \w+)?$/.test(s)) return s.replace(",", ".");
+    if (s.endsWith(", ms")) return find(s.slice(0, -4)) + ", ms";
+    for (const [re, to] of PATTERNS) { const m = re.exec(s); if (m) { let i = 1; return to.replace(/\{\}/g, () => find(m[i++])); } }
+    return s;
+  }
+  function find(s) { let r = cache.get(s); if (r === undefined) { if (cache.size > 5000) cache.clear(); cache.set(s, (r = lookup(s))); } return r; }
+  const tr = (s) => { if (lang === "es") return s; const m = /^(\s*)([^]*?)(\s*)$/.exec(s); return m[2] ? m[1] + find(m[2]) + m[3] : s; };
+
+  // cada texto y atributo recuerda su original en espanol, para poder cambiar de idioma sin perder nada
+  const ATTRS = ["placeholder", "aria-label"], texts = new WeakMap(), attrs = new WeakMap();
+  function text(n) { let t = texts.get(n); if (!t || n.data !== t.shown) texts.set(n, (t = { es: n.data })); t.shown = tr(t.es); if (n.data !== t.shown) n.data = t.shown; }
+  function attr(e, a) { if (!e.hasAttribute(a)) return; let all = attrs.get(e); if (!all) attrs.set(e, (all = {})); const now = e.getAttribute(a); let t = all[a]; if (!t || now !== t.shown) t = all[a] = { es: now }; t.shown = tr(t.es); if (now !== t.shown) e.setAttribute(a, t.shown); }
+  function apply(root) {
+    if (root.nodeType === 3) return text(root); if (root.nodeType !== 1 || root.closest("script, style, [data-no-i18n]")) return;
+    const w = document.createTreeWalker(root, 5, (n) => (n.nodeType === 1 && n.matches("script, style, [data-no-i18n]") ? 2 : 1)); for (let n = root; n; n = w.nextNode()) if (n.nodeType === 3) text(n); else for (const a of ATTRS) attr(n, a);
+  }
+  function set(l) { lang = l in NAMES ? l : "es"; cache.clear(); document.documentElement.lang = lang; document.title = tr("Configurador UV-K5"); apply(document.body); try { localStorage.setItem("uvk5-idioma", lang); } catch {} }
+  function watch(select) {
+    let l = null; try { l = localStorage.getItem("uvk5-idioma"); } catch {} l ??= /^(es|ca|gl|eu)\b/i.test(navigator.language) ? "es" : "en";
+    select.replaceChildren(...Object.entries(NAMES).map(([v, t]) => new Option(t, v))); select.onchange = () => set(select.value);
+    new MutationObserver((list) => { for (const m of list) if (m.type === "attributes") attr(m.target, m.attributeName); else if (m.type === "characterData") text(m.target); else m.addedNodes.forEach((n) => n.isConnected && apply(n)); }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    set(l); select.value = lang;
+  }
+  return { EN, NAMES, tr, set, watch, use(l) { lang = l; cache.clear(); }, get lang() { return lang; } };
+})();
+</script>
+<script>
+const $ = (id) => document.getElementById(id);
+const ask = (s) => confirm(I18N.tr(s));
+I18N.watch($("lang"));
+const rnd = (n) => crypto.getRandomValues(new Uint32Array(n));
+let port = null, original = null, eeprom = null, mesh = null, meshOk = false, ham = false, busy = false, dirty = false, prefs = {}, vfos = [];
+
+function say(text, kind = "") { $("status").textContent = text; $("status").className = kind; }
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function option(value, text) { return el("option", { value, textContent: text }); }
+
+async function openPort() {
+  if (!("serial" in navigator)) throw new Error("Este navegador no puede usar el cable. Abre la página con Chrome o Edge en un ordenador.");
+  const p = await navigator.serial.requestPort();
+  await p.open({ baudRate: 38400 });
+  const reader = p.readable.getReader(), writer = p.writable.getWriter();
+  let pending = null;
+  return {
+    write: (b) => writer.write(b),
+    async read(ms) {
+      pending ??= reader.read();
+      let t; const r = await Promise.race([pending, new Promise((ok) => (t = setTimeout(() => ok(null), ms)))]); clearTimeout(t);
+      if (!r) return null;
+      pending = null;
+      if (r.done) throw new Error("Se ha desconectado el cable.");
+      return r.value;
+    },
+    async close() { try { await reader.cancel(); } catch {} reader.releaseLock(); writer.releaseLock(); await p.close(); },
+  };
+}
+async function session(work) {
+  if (busy) return;
+  busy = true; refreshButtons(); $("bar").hidden = false; $("bar").value = 0;
+  try {
+    port = await openPort();
+    const link = new UVK5.Link(port);
+    await work(link, await link.hello());
+  } catch (e) { if (e.name !== "NotFoundError") say(e.message, "bad"); }
+  finally { try { await port?.close(); } catch {} port = null; busy = false; $("bar").hidden = true; refreshButtons(); }
+}
+const step = (x) => { $("bar").value = x; };
+
+function refreshButtons() {
+  $("connect").disabled = $("open").disabled = busy; $("backup").disabled = $("write").disabled = busy || !original;
+  $("save-config").disabled = busy || !eeprom || !meshOk; $("offline").hidden = !!eeprom; $("which").hidden = !eeprom; $("which").textContent = !meshOk ? "otro firmware" : (ham ? "HAM" : "normal") + (original ? "" : " · sin radio");
+}
+
+$("connect").onclick = () => {
+  if (original && dirty && !ask("Se perderán los cambios que no has escrito. ¿Leer la radio de todas formas?")) return;
+  const prepared = !original && eeprom && collect() ? eeprom.slice() : null; if (!original && eeprom && !prepared) return;
+  session(async (link, version) => {
+    say("Leyendo la radio…"); const e = await link.readAll(step); original = e; ham = /K5-HAM/.test(version); meshOk = ham || /MESH/.test(version);
+    if (prepared && meshOk && ask("¿Pasar a esta radio la configuración que has preparado? Conservará su nombre, su identidad y su calibración. Podrás revisarla antes de escribir.")) { load(UVK5.applyConfig(original, prepared, rnd, ham)); dirty = true; say("Configuración pasada a esta radio. Revísala y pulsa «Escribir en la radio».", "ok"); }
+    else { load(original.slice()); say(`Radio leída (${version}). Guarda una copia de seguridad antes de cambiar nada.`, "ok"); }
+  });
+};
+$("blank").onclick = () => { ham = $("variant").value === "ham"; meshOk = true; load(new Uint8Array(UVK5.SIZE).fill(0xff)); say("Configuración nueva con los valores de fábrica. Guárdala en un archivo, o conecta una radio para pasársela."); refreshButtons(); };
+$("write").onclick = () => {
+  if (!collect()) return;
+  if (!UVK5.changed(original, eeprom).length) return say("No hay cambios que escribir.");
+  const list = UVK5.describe(original, eeprom, ham, meshOk); $("changes").replaceChildren(...(list.length ? list : ["Pequeños arreglos en la memoria, sin cambios visibles."]).map((s) => el("li", { textContent: s }))); $("review").showModal();
+};
+$("cancel").onclick = () => $("review").close();
+$("go").onclick = () => {
+  $("review").close();
+  session(async (link, version) => {
+    if (meshOk && (/K5-HAM/.test(version) !== ham || !/MESH|K5-HAM/.test(version))) throw new Error("La radio conectada tiene otro firmware. Vuelve a leerla antes de escribir.");
+    say("Escribiendo… no desconectes el cable."); const bytes = await link.writeChanges(original, eeprom, step);
+    original = eeprom.slice(); dirty = false; await link.reboot(); say(`Hecho: ${bytes} bytes escritos y comprobados. La radio se está reiniciando.`, "ok");
+  });
+};
+function download(name, data, type) { const a = el("a", { href: URL.createObjectURL(new Blob([data], { type })), download: I18N.tr(name) }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
+$("backup").onclick = () => download(`uvk5-${stamp()}.bin`, original, "application/octet-stream");
+$("save-config").onclick = () => { if (!collect()) return; download(`configuracion-${ham ? "ham" : "normal"}-${stamp()}.json`, UVK5.toConfig(eeprom, ham), "application/json"); if (!original) dirty = false; say(ham ? "Configuración guardada." : "Configuración guardada. El archivo contiene las claves de tus canales: guárdalo como tal.", "ok"); };
+$("open").onclick = () => $("file").click();
+$("file").onchange = async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f || (dirty && !ask("Se perderán los cambios que no has guardado. ¿Abrir el archivo?"))) return;
+  const b = new Uint8Array(await f.arrayBuffer());
+  let cfg = null; if (b.length !== UVK5.SIZE) { try { cfg = UVK5.fromConfig(new TextDecoder().decode(b)); } catch { return say("Ese archivo no es una copia de seguridad (8192 bytes) ni una configuración guardada aquí.", "bad"); } }
+  if (original) {
+    if (cfg && !meshOk) return say("Esa configuración es para los firmwares K5-MESH, y la radio conectada tiene otro.", "bad");
+    load(cfg ? UVK5.applyConfig(original, cfg.e, rnd, ham) : UVK5.restore(original, b, rnd)); dirty = true;
+    say(cfg ? `Configuración abierta${cfg.ham !== ham ? " (era de la otra versión: revísala)" : ""}. La radio conserva su nombre, su identidad y su calibración. Pulsa «Escribir en la radio» para aplicarla.` : "Copia abierta. La calibración y la identidad de malla de la radio conectada no cambian. Pulsa «Escribir en la radio» para aplicarla.");
+  } else { ham = cfg ? cfg.ham : $("variant").value === "ham"; meshOk = true; load(cfg ? cfg.e : b); dirty = false; say(`Archivo abierto sin radio, como firmware ${ham ? "HAM" : "normal"}. Puedes editarlo y guardarlo, o conectar una radio para pasárselo.`); }
+  refreshButtons();
+};
+$("editor").addEventListener("input", () => (dirty = true)); $("editor").addEventListener("click", (e) => { if (e.target.closest("button:not([role=tab])")) dirty = true; });
+addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
+
+const TABS = ["mesh", "radio", "vfo", "settings"];
+function show(t) { for (const u of TABS) { const on = u === t; $("t-" + u).setAttribute("aria-selected", on); $("t-" + u).tabIndex = on ? 0 : -1; $("p-" + u).hidden = !on; } $("t-" + t).scrollIntoView({ block: "nearest", inline: "nearest" }); if (t === "vfo") drawVfos(); if (t === "settings") drawSettings(); }
+TABS.forEach((t) => { $("t-" + t).onclick = () => show(t); $("t-" + t).onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const open = TABS.filter((x) => !$("t-" + x).hidden), n = open[(open.indexOf(t) + d + open.length) % open.length]; show(n); $("t-" + n).focus(); }; });
+for (let i = 1; i <= 7; i++) $("m-hops").append(option(i, i));
+
+function load(e) {
+  eeprom = e; $("editor").hidden = false; $("mesh-off").hidden = meshOk; $("mesh-form").disabled = !meshOk; $("t-vfo").hidden = $("t-settings").hidden = !meshOk;
+  const shown = e.slice(); if (!UVK5.hasMesh(shown)) { UVK5.initMesh(shown, rnd); if (meshOk) eeprom = shown; }
+  mesh = UVK5.getMesh(shown, ham); prefs = UVK5.getSettings(e, ham); vfos = [0, 1].map((v) => UVK5.getVfo(e, v)); dirty = false; drawMesh(); drawChannels(); show(meshOk ? TABS.find((t) => !$("p-" + t).hidden) ?? "mesh" : "radio");
+}
+function drawMesh() {
+  $("m-name-l").textContent = ham ? "Indicativo y SSID (EA1ABC-7)" : "Nombre (máx. 8)"; $("m-name").maxLength = ham ? 11 : 8; document.querySelectorAll(".only-mesh").forEach((x) => (x.hidden = ham)); $("ham-note").hidden = !ham;
+  $("m-name").value = mesh.name; $("m-role").value = mesh.role; $("m-hops").value = mesh.hops; $("m-modem").value = mesh.modem; $("m-power").value = mesh.power;
+  $("m-freq").value = mesh.freq ? UVK5.showMHz(mesh.freq) : ""; $("m-beep").checked = mesh.beep; $("m-fec").checked = mesh.fec; $("m-auto").checked = mesh.auto;
+  $("m-id").textContent = "!" + mesh.id.toString(16).toUpperCase().padStart(8, "0");
+  $("mesh-channels").replaceChildren(...mesh.channels.map((c, i) => {
+    const key = el("input", { className: "key", ariaLabel: `Clave del canal ${i + 1}`, spellcheck: false, autocomplete: "off" });
+    const gen = el("button", { type: "button", textContent: "Generar clave" });
+    const name = el("input", { value: c.name, maxLength: 12, ariaLabel: `Nombre del canal ${i + 1}` });
+    const on = el("input", { type: "checkbox", checked: c.on });
+    const kind = el("select", { ariaLabel: `Cifrado del canal ${i + 1}` }, option("0", "Sin cifrar"), option("1", "Frase"), option("2", "AES-256"));
+    if (ham) { kind.replaceChildren(option("0", "Sin cifrar")); if (c.enc) kind.append(option(c.phrase ? "1" : "2", "Cifrado: no se usa")); }
+    kind.value = !c.enc ? "0" : c.phrase ? "1" : "2";
+    // lo que ya hubiera, para no perderlo al mirar otras opciones
+    const saved = { 1: c.phrase ? c.key : null, 2: c.enc && !c.phrase ? c.key : null };
+    const show = () => {
+      const k = kind.value; key.hidden = ham || k === "0"; gen.hidden = ham || k !== "2"; kind.hidden = ham && kind.options.length < 2; key.maxLength = k === "1" ? 32 : 60; key.classList.remove("bad"); c.bad = false; c.text = "";
+      key.placeholder = k === "2" ? "Clave AES-256 en base64" : saved[1] ? "Frase guardada (no se puede ver). Escribe para cambiarla" : "Frase de hasta 32 caracteres"; key.value = k === "2" ? UVK5.toB64(c.key) : "";
+    };
+    const make = () => { c.key = saved[2] = crypto.getRandomValues(new Uint8Array(32)); show(); };
+    gen.onclick = () => { if (!key.value || ask("La clave actual dejará de servir y habrá que repartir la nueva. ¿Generarla?")) make(); };
+    kind.onchange = () => { const k = kind.value; c.enc = k !== "0"; c.phrase = k === "1"; c.key = saved[k] ?? new Uint8Array(32); if (k === "2" && !saved[2]) make(); else show(); };
+    on.onchange = () => (c.on = on.checked); name.oninput = () => (c.name = name.value);
+    key.oninput = () => {
+      if (kind.value === "1") { c.text = key.value.normalize("NFC"); c.bad = c.text ? !UVK5.phraseOk(c.text) : !saved[1]; if (!c.text && saved[1]) c.key = saved[1]; }
+      else { const k = UVK5.fromB64(key.value); c.bad = !k; if (k) c.key = saved[2] = k; }
+      key.classList.toggle("bad", c.bad);
+    };
+    show();
+    return el("div", { className: "mesh-ch row" }, el("strong", { textContent: i + 1 }), el("label", { className: "c" }, on, "Activo"), name, kind, key, gen);
+  }));
+}
+
+const tones = [["", "—"], ...UVK5.CTCSS.map((t, i) => ["C" + i, (t / 10).toFixed(1)]), ...UVK5.DCS.map((t, i) => ["N" + i, "D" + t.toString(8).padStart(3, "0") + "N"]), ...UVK5.DCS.map((t, i) => ["I" + i, "D" + t.toString(8).padStart(3, "0") + "I"])];
+let rows = [];
+function drawChannels() {
+  rows = []; for (let i = 0; i < 200; i++) { const c = UVK5.getChannel(eeprom, i); if (c) rows.push([i, c]); }
+  listChannels();
+}
+function listChannels() { rows.sort((a, b) => a[0] - b[0]); $("channels").replaceChildren(...rows.flatMap(rowFor)); filter(); }
+function filter() {
+  const q = $("find").value.trim().toLowerCase().replace(",", "."); let n = 0;
+  for (const r of rows) { const on = !q || r[1].name.toLowerCase().includes(q) || (r[1].rx > 0 && UVK5.showMHz(r[1].rx).includes(q)); r.tr.hidden = !on; r.extra.hidden = !on || !r.open; n += on; }
+  $("count").textContent = q ? `${n} de ${rows.length} canales` : `${rows.length} de 200 canales`;
+}
+$("find").oninput = filter;
+function pick(list, value, set, label) { const s = el("select", { ariaLabel: label }, ...list.map(([v, t]) => option(v, t))); if (!list.some(([v]) => String(v) === String(value))) s.append(option(value, `Otro (${value})`)); s.value = value; s.onchange = () => set(s.value); return s; }
+// los tonos son 263 opciones por lista: solo se crean al ir a usarla
+function pickTone(value, set, label) {
+  const s = el("select", { ariaLabel: label }, option(value, tones.find((x) => x[0] === value)[1])); let full = false;
+  const fill = () => { if (full) return; full = true; const v = s.value; s.replaceChildren(...tones.map(([a, b]) => option(a, b))); s.value = v; };
+  s.onmousedown = s.onfocus = s.ontouchstart = fill; s.onchange = () => set(s.value); return s;
+}
+const POWERS = [[0, "EL · 125 mW"], [1, "UL · 250 mW"], [2, "VL · 500 mW"], [3, "L · 1 W"], [4, "M · 2,5 W"], [5, "H · 5 W"]];
+const stepList = UVK5.STEPS.map((s, i) => [i, s]).sort((a, b) => a[1] - b[1]).map(([i, s]) => [i, String(s / 100).replace(".", ",") + " kHz"]);
+// los campos de un canal, iguales para las filas de la tabla y para A y B
+function fields(c, n) {
+  const mhz = (k, ok, label) => { const f = el("input", { className: "freq", value: Number.isFinite(c[k]) ? UVK5.showMHz(c[k]) : "", inputMode: "decimal", ariaLabel: label + n }); f.oninput = () => { c[k] = UVK5.parseMHz(f.value); f.classList.toggle("bad", !ok(c[k])); }; return f; };
+  const check = (k, label) => { const b = el("input", { type: "checkbox", checked: c[k], ariaLabel: label + n }); b.onchange = () => (c[k] = b.checked); return b; };
+  const num = (k, list, label) => pick(list, c[k], (v) => (c[k] = +v), label + n);
+  return {
+    rx: mhz("rx", UVK5.validFreq, "Frecuencia"), dir: num("dir", [[0, "No"], [1, "+"], [2, "−"]], "Sentido"), off: mhz("off", (x) => x >= 0, "Desplazamiento"),
+    trx: pickTone(c.trx, (v) => (c.trx = v), "Tono RX" + n), ttx: pickTone(c.ttx, (v) => (c.ttx = v), "Tono TX" + n),
+    mod: num("mod", [[0, "FM"], [1, "AM"], [2, "USB"]], "Modo"), bw: num("bw", [[0, "25k"], [1, "12.5k"], [2, "8.33k"], [3, "6.25k"], [4, "5k"]], "Ancho"), pow: num("pow", POWERS, "Potencia"),
+    step: num("step", stepList, "Paso"), ptt: num("ptt", [[0, "No"], [1, "Al empezar"], [2, "Al terminar"], [3, "Al empezar y al terminar"], [4, "Pitidos Apollo"]], "PTT ID"), comp: num("comp", [[0, "No"], [1, "Al transmitir"], [2, "Al recibir"], [3, "En los dos"]], "Compresor"),
+    scr: ham ? null : num("scr", [[0, "No"], ...Array.from({ length: 10 }, (_, i) => [i + 1, 2600 + i * 100 + " Hz"])], "Inversor de voz"), bcl: check("bcl", "No transmitir si está ocupado"), rev: check("rev", "Invertir RX y TX"), sl1: check("sl1", "Lista 1"), sl2: check("sl2", "Lista 2"),
+  };
+}
+const labelled = (text, x) => el("label", { className: x.type === "checkbox" ? "f sw" : "f" }, ...(x.type === "checkbox" ? [x, text] : [text, x]));
+const extras = (f) => [["Paso", f.step], ["PTT ID", f.ptt], ["Compresor", f.comp], ...(f.scr ? [["Inversor de voz", f.scr]] : []), ["No transmitir si está ocupado", f.bcl], ["Invertir RX y TX", f.rev]].map(([t, x]) => labelled(t, x));
+function rowFor(row) {
+  const [i, c] = row, n = ` del canal ${i + 1}`, f = fields(c, n), check = (b, t) => el("label", { className: "c" }, b, t);
+  const pos = el("input", { className: "num", type: "number", min: 1, max: 200, value: i + 1, ariaLabel: "Número" + n });
+  pos.onchange = () => { const to = +pos.value - 1; if (!Number.isInteger(to) || to < 0 || to > 199) { pos.value = row[0] + 1; return say("Los canales van del 1 al 200.", "bad"); } const other = rows.find((r) => r[0] === to && r !== row); if (other) other[0] = row[0]; row[0] = to; listChannels(); row.tr.querySelector("input").focus(); };
+  const name = el("input", { className: "name", value: c.name, maxLength: 10, ariaLabel: "Nombre" + n }); name.oninput = () => (c.name = name.value);
+  const more = el("button", { type: "button", textContent: "Más", ariaExpanded: !!row.open, ariaLabel: "Más opciones" + n }), copy = el("button", { type: "button", textContent: "Duplicar", ariaLabel: "Duplicar el canal " + (i + 1) }), del = el("button", { type: "button", textContent: "Quitar", ariaLabel: "Quitar el canal " + (i + 1) });
+  more.onclick = () => { row.open = !row.open; more.ariaExpanded = row.open; filter(); };
+  copy.onclick = () => addChannel({ ...c });
+  del.onclick = () => { rows = rows.filter((r) => r !== row); row.tr.remove(); row.extra.remove(); filter(); };
+  row.tr = el("tr", {}, ...[pos, name, f.rx, f.dir, f.off, f.trx, f.ttx, f.mod, f.bw, f.pow, el("span", { className: "row", style: "flex-wrap:nowrap" }, check(f.sl1, "1"), check(f.sl2, "2")), more].map((x) => el("td", {}, x)));
+  row.extra = el("tr", { hidden: !row.open }, el("td", { className: "more", colSpan: 12 }, el("div", {}, el("div", { className: "grid" }, ...extras(f)), el("div", { className: "row", style: "margin-top:12px" }, copy, del))));
+  return [row.tr, row.extra];
+}
+function addChannel(c) {
+  const used = new Set(rows.map((r) => r[0])); let i = 0; while (used.has(i)) i++;
+  if (i >= 200) return say("Los 200 canales están ocupados.", "bad");
+  const row = [i, c]; rows.push(row); $("find").value = ""; listChannels(); row.tr.querySelector("input.name").focus();
+}
+$("add").onclick = () => addChannel({ ...UVK5.blankRecord(), sl1: false, sl2: false, name: "" });
+const cleanName = (s) => UVK5.cleanText(s, 10).replace(/[ñÑ]/g, (x) => (x === "ñ" ? "n" : "N"));
+$("csv-out").onclick = () => { if (checkChannels()) download(`canales-${stamp()}.csv`, UVK5.toCsv(rows.map(([i, c]) => [i, { ...c, name: cleanName(c.name) }])), "text/csv"); };
+$("csv-in").onclick = () => $("csv-file").click();
+$("csv-file").onchange = async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  try {
+    const { channels, warnings } = UVK5.fromCsv(await f.text()), hit = channels.filter(([i]) => rows.some((r) => r[0] === i)).length;
+    if (hit && !ask(`${hit} de esos canales ya existen y se sustituirán. ¿Importar?`)) return;
+    const map = new Map(rows.map((r) => [r[0], r[1]])); for (const [i, c] of channels) map.set(i, c); rows = [...map]; dirty = true; listChannels();
+    $("csv-notes").hidden = !warnings.length; $("csv-notes").replaceChildren(...warnings.map((w) => el("li", { textContent: w }))); say(`${channels.length} canales importados${warnings.length ? `, con ${warnings.length} avisos: están debajo de la tabla` : ""}.`, warnings.length ? "" : "ok");
+  } catch (e) { say(e.message, "bad"); }
+};
+
+// ---- frecuencias A y B, y ajustes. Se dibujan al entrar, porque dependen de los canales que haya
+const channelList = (value, none) => { const l = rows.map(([i, c]) => [i, `${i + 1}${c.name ? " · " + c.name : ""}`]); if (none) l.unshift([255, "Ninguno"]); if (!l.some(([v]) => v === (value > 199 ? 255 : value))) l.push([value, `${value + 1} (vacío)`]); return l; };
+function drawVfos() {
+  $("vfos").replaceChildren(...vfos.map((c, v) => {
+    const n = " de " + "AB"[v], f = fields(c, n), own = el("div", { className: "grid", style: "margin-top:12px" }, ...[["Frecuencia, MHz", f.rx], ["Desplazamiento", f.dir], ["Cuánto, MHz", f.off], ["Tono RX", f.trx], ["Tono TX", f.ttx], ["Modo", f.mod], ["Ancho", f.bw], ["Potencia", f.pow]].map(([t, x]) => labelled(t, x)), ...extras(f));
+    const kind = pick([[0, "Una frecuencia"], [1, "Un canal guardado"]], +c.memory, (x) => { c.memory = x === "1"; ch.hidden = !c.memory; own.hidden = c.memory; }, "Qué muestra" + n);
+    const ch = labelled("Canal", pick(channelList(c.channel), c.channel, (x) => (c.channel = +x), "Canal" + n)); ch.hidden = !c.memory; own.hidden = c.memory;
+    return el("div", { className: "card" }, el("h2", { textContent: v ? "B (abajo)" : "A (arriba)" }), el("div", { className: "grid" }, labelled("Muestra", kind), ch), own);
+  }));
+}
+function drawSettings() {
+  const by = Map.groupBy ? Map.groupBy(UVK5.settingsFor(ham), (s) => s.group) : UVK5.settingsFor(ham).reduce((m, s) => m.set(s.group, [...(m.get(s.group) ?? []), s]), new Map());
+  $("settings").replaceChildren(...Object.keys(UVK5.GROUPS).filter((g) => by.has(g)).map((g) => el("div", { className: "card" }, el("h2", { textContent: UVK5.GROUPS[g] }),
+    ...(g === "bands" ? [el("p", { className: "note", textContent: "Es lo que la radio deja hacer, no lo que está permitido: eso depende de tu país y de tu licencia." })] : []), ...(g === "cw" ? [el("p", { className: "note", textContent: "Con el canal en FM transmite un tono (MCW), y con el canal en USB, la portadora (CW). La guía explica cómo conectar el paddle." })] : []),
+    el("div", { className: "grid" }, ...by.get(g).map(settingField)))));
+}
+function settingField(s) {
+  const v = prefs[s.id], id = "s-" + s.id; let x;
+  const text = (value, read) => { x = el("input", { value }); x.oninput = () => { prefs[s.id] = read(x.value); const e = UVK5.checkSettings(prefs, ham); x.classList.toggle("bad", e?.id === s.id); }; };
+  if (s.kind === "on") { x = el("input", { type: "checkbox", checked: !!v }); x.onchange = () => (prefs[s.id] = +x.checked); }
+  else if (s.kind === "chan") x = pick(channelList(v, !s.always), v > 199 ? 255 : v, (y) => (prefs[s.id] = +y));
+  else if (s.kind === "num") { text(v, (y) => (y === "" ? NaN : +y)); Object.assign(x, { type: "number", min: s.min, max: s.max, step: s.step ?? 1 }); }
+  else if (s.kind === "mhz") { text(UVK5.showMHz(v), UVK5.parseMHz); x.inputMode = "decimal"; }
+  else if (s.kind === "dtmf") { text(v, (y) => y.trim().toUpperCase()); x.maxLength = 16; }
+  else x = pick(UVK5.optionsOf(s, ham), v, (y) => (prefs[s.id] = +y));
+  x.id = id; x.removeAttribute("aria-label"); const name = el("span", {}, s.label + (s.unit ? `, ${s.unit}` : "") + " ", el("span", { className: "menu-name", textContent: s.menu })); name.style.cssText = "font:inherit;color:inherit"; const help = s.help ? [el("span", { className: "help", textContent: s.help })] : [];
+  return el("label", { className: s.kind !== "on" ? "f" : s.group === "scan" ? "f sw wide" : "f sw", htmlFor: id }, ...(s.kind === "on" ? [x, el("span", {}, name, ...help.flatMap((h) => [el("br"), h]))] : [name, x, ...help]));
+}
+
+function readMeshForm() {
+  const f = $("m-freq").value.trim(); mesh.freq = f ? UVK5.parseMHz(f) : 0;
+  mesh.name = ham ? $("m-name").value.trim().toUpperCase() : UVK5.cleanText($("m-name").value, 8); mesh.role = +$("m-role").value; mesh.hops = +$("m-hops").value; mesh.modem = +$("m-modem").value; mesh.power = +$("m-power").value; mesh.beep = $("m-beep").checked; mesh.fec = $("m-fec").checked; mesh.auto = $("m-auto").checked;
+  mesh.channels.forEach((c) => { c.name = UVK5.cleanText(c.name, 12); if (c.phrase && c.text && !c.bad) c.key = UVK5.phraseKey(c.text); });
+  if (ham && !UVK5.parseCall(mesh.name)) return "Escribe tu indicativo y, si quieres, un SSID del 1 al 15: EA1ABC-7.";
+  if (!mesh.name) return "Pon un nombre a este nodo.";
+  if (f && !UVK5.validFreq(mesh.freq)) return "La frecuencia de la malla no es válida.";
+  if (!mesh.channels.some((c) => c.on && !(ham && c.enc))) return "Activa al menos un canal de la malla.";
+  const i = mesh.channels.findIndex((c) => c.on && (!c.name || (c.enc && (c.bad || c.key.every((x) => x === 0)))));
+  return i < 0 ? "" : `Revisa el canal ${i + 1} de la malla: le falta el nombre o una clave válida. En una frase valen letras sin acento, números, espacios y . , ? ! - : / @`;
+}
+function checkChannels() {
+  const bad = rows.find(([, c]) => !UVK5.validFreq(c.rx) || !(c.off >= 0));
+  if (bad) { say(`Revisa la frecuencia o el desplazamiento del canal ${bad[0] + 1}.`, "bad"); show("radio"); $("find").value = ""; filter(); bad.tr.querySelector("input.freq").focus(); }
+  return !bad;
+}
+function collect() {
+  const next = eeprom.slice();
+  if (meshOk) { const err = readMeshForm(); if (err) { say(err, "bad"); $("t-mesh").click(); return false; } UVK5.putMesh(next, mesh, ham); }
+  if (!checkChannels()) return false;
+  if (meshOk) {
+    const err = UVK5.checkSettings(prefs, ham); if (err) { say(err.text, "bad"); show("settings"); $("s-" + err.id).focus(); return false; }
+    for (const v of [0, 1]) {
+      const c = vfos[v], stop = (s) => { say(`Frecuencia ${"AB"[v]}: ${s}`, "bad"); show("vfo"); return false; };
+      if (JSON.stringify(c) === JSON.stringify(UVK5.getVfo(next, v))) continue;
+      if (!UVK5.validFreq(c.rx) || !(c.off >= 0)) return stop("la frecuencia o el desplazamiento no valen.");
+      if (!c.memory && !UVK5.fitsStep(c.rx, c.step)) return stop("no encaja con el paso elegido y la radio la redondearía. Elige un paso más pequeño.");
+      if (c.memory && !rows.some((r) => r[0] === c.channel)) return stop("ese canal está vacío.");
+      UVK5.putVfo(next, v, c);
+    }
+    UVK5.putSettings(next, prefs, ham);
+  }
+  const kept = new Map(rows);
+  for (let i = 0; i < 200; i++) { const c = kept.get(i), old = UVK5.getChannel(next, i); if (c) { c.name = cleanName(c.name); if (JSON.stringify(c) !== JSON.stringify(old)) UVK5.putChannel(next, i, c); } else if (old) UVK5.putChannel(next, i, null); }
+  eeprom = next; return true;
+}
+
+$("share-out").onclick = () => {
+  const err = readMeshForm(); if (err) return say(err, "bad");
+  download("canales-malla.json", JSON.stringify({ tipo: "uvk5-mesh", version: 1, frecuencia: mesh.freq, modem: mesh.modem, fec: mesh.fec, saltos: mesh.hops, canales: mesh.channels.map((c) => ({ nombre: c.name, activo: c.on, cifrado: c.enc, frase: c.enc && c.phrase, clave: c.enc ? UVK5.toB64(c.key) : "" })) }, null, 2), "application/json");
+};
+$("share-in").onclick = () => $("share-file").click();
+$("share-file").onchange = async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.tipo !== "uvk5-mesh" || j.version !== 1 || j.canales?.length !== 7) throw 0;
+    const ch = j.canales.map((c) => { const key = c.cifrado ? UVK5.fromB64(String(c.clave)) : new Uint8Array(32); if (!key) throw 0; return { name: UVK5.cleanText(String(c.nombre), 12), on: !!c.activo, enc: !!c.cifrado, phrase: !!c.cifrado && !!c.frase, key }; });
+    const n = (x, a, b) => { if (!Number.isInteger(x) || x < a || x > b) throw 0; return x; };
+    const freq = n(j.frecuencia, 0, 130000000), modem = n(j.modem, 0, 6), hops = n(j.saltos, 1, 7);
+    readMeshForm(); Object.assign(mesh, { freq, modem, hops, fec: j.fec !== false, channels: ch }); drawMesh(); say("Canales importados. Pulsa «Escribir en la radio» para aplicarlos.");
+  } catch { say("Ese archivo no es una exportación de canales válida.", "bad"); }
+};
+refreshButtons();
+</script>
+</body>
+</html>

@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -22,6 +24,9 @@
 
 #include "app/chFrScanner.h"
 #include "app/dtmf.h"
+#ifdef ENABLE_HAM
+	#include "app/ham.h"
+#endif
 #include "bitmaps.h"
 #include "board.h"
 #include "driver/bk4819.h"
@@ -41,6 +46,7 @@ center_line_t center_line = CENTER_LINE_NONE;
 
 // ***************************************************************************
 
+#ifndef ENABLE_RSSI_BAR
 static void DrawSmallAntennaAndBars(uint8_t *p, unsigned int level)
 {
 	if(level>6)
@@ -53,6 +59,7 @@ static void DrawSmallAntennaAndBars(uint8_t *p, unsigned int level)
 		memset(p + 2 + i*3, bar, 2);
 	}
 }
+#endif
 #if defined ENABLE_AUDIO_BAR || defined ENABLE_RSSI_BAR
 
 static void DrawLevelBar(uint8_t xpos, uint8_t line, uint8_t level)
@@ -270,7 +277,6 @@ void UI_DisplayMain(void)
 		const unsigned int line       = (vfo_num == 0) ? line0 : line1;
 		const bool         isMainVFO   = (vfo_num == gEeprom.TX_VFO);
 		uint8_t           *p_line0    = gFrameBuffer[line + 0];
-		uint8_t           *p_line1    = gFrameBuffer[line + 1];
 		unsigned int       mode       = 0;
 
 		if (activeTxVFO != vfo_num) // this is not active TX VFO
@@ -567,29 +573,14 @@ void UI_DisplayMain(void)
 
 		// ************
 
-		{	// show the TX/RX level
-			uint8_t Level = 0;
-
-			if (mode == 1)
-			{	// TX power level
-				switch (gRxVfo->OUTPUT_POWER)
-				{
-					case OUTPUT_POWER_LOW:  Level = 2; break;
-					case OUTPUT_POWER_MID:  Level = 4; break;
-					case OUTPUT_POWER_HIGH: Level = 6; break;
-				}
-			}
-			else
-			if (mode == 2)
-			{	// RX signal level
-				#ifndef ENABLE_RSSI_BAR
-					// bar graph
-					if (gVFO_RSSI_bar_level[vfo_num] > 0)
-						Level = gVFO_RSSI_bar_level[vfo_num];
-				#endif
-			}
-			if(Level)
-				DrawSmallAntennaAndBars(p_line1 + LCD_WIDTH, Level);
+		{	// la potencia, siempre en letras: unas barras al transmitir parecerian un medidor de senal
+			static const char pwr_list[OUTPUT_POWER_COUNT][3] = { "EL", "UL", "VL", "L", "M", "H" };
+			#ifndef ENABLE_RSSI_BAR
+				if (mode == 2 && gVFO_RSSI_bar_level[vfo_num] > 0)
+					DrawSmallAntennaAndBars(gFrameBuffer[line + 2], gVFO_RSSI_bar_level[vfo_num]);
+				else
+			#endif
+			UI_PrintStringSmall(pwr_list[gEeprom.VfoInfo[vfo_num].OUTPUT_POWER], 2, 0, line + 2);
 		}
 
 		// ************
@@ -612,16 +603,11 @@ void UI_DisplayMain(void)
 				s = gModulationStr[mod];
 			break;
 		}		
+#ifdef ENABLE_HAM
+		if (HAM_CwOn() && mod != MODULATION_AM)
+			s = (mod == MODULATION_FM) ? "MCW" : "CW";
+#endif
 		UI_PrintStringSmall(s, LCD_WIDTH + 24, 0, line + 1);
-
-		if (state == VFO_STATE_NORMAL || state == VFO_STATE_ALARM)
-		{	// show the TX power
-			const char pwr_list[] = "LMH";
-			const unsigned int i = gEeprom.VfoInfo[vfo_num].OUTPUT_POWER;
-			String[0] = (i < ARRAY_SIZE(pwr_list)) ? pwr_list[i] : '\0';
-			String[1] = '\0';
-			UI_PrintStringSmall(String, LCD_WIDTH + 46, 0, line + 1);
-		}
 
 		if (gEeprom.VfoInfo[vfo_num].freq_config_RX.Frequency != gEeprom.VfoInfo[vfo_num].freq_config_TX.Frequency)
 		{	// show the TX offset symbol
@@ -647,7 +633,7 @@ void UI_DisplayMain(void)
 #endif
 
 		// show the audio scramble symbol
-		if (gEeprom.VfoInfo[vfo_num].SCRAMBLING_TYPE > 0 && gSetting_ScrambleEnable)
+		if (gEeprom.VfoInfo[vfo_num].SCRAMBLING_TYPE > 0 && SCRAMBLER_ALLOWED)
 			UI_PrintStringSmall("SCR", LCD_WIDTH + 106, 0, line + 1);
 	}
 

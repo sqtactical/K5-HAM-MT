@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -486,7 +488,7 @@ const uint8_t gFontSmall[95-1][6] =
 	};
 #endif
 
-#ifdef ENABLE_SPECTRUM
+#if defined(ENABLE_SPECTRUM) || defined(ENABLE_MESH)
 	const uint8_t gFont3x5[][3] =
 	{
 		{0x00, 0x00, 0x00}, //  32 - space

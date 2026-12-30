@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -106,8 +108,7 @@ void AUDIO_PlayBeep(BEEP_Type_t Beep)
 		BK4819_RX_TurnOn();
 
 	#ifdef ENABLE_FMRADIO
-		if (gFmRadioMode)
-			BK1080_Mute(true);
+		BK1080_Mute(true);
 	#endif
 	
 	SYSTEM_DelayMs(20);
@@ -203,8 +204,7 @@ void AUDIO_PlayBeep(BEEP_Type_t Beep)
 		AUDIO_AudioPathOn();
 
 	#ifdef ENABLE_FMRADIO
-		if (gFmRadioMode)
-			BK1080_Mute(false);
+		BK1080_Mute(false);
 	#endif
 	
 	if (gCurrentFunction == FUNCTION_POWER_SAVE && gRxIdleMode)
@@ -269,8 +269,7 @@ void AUDIO_PlayBeep(BEEP_Type_t Beep)
 				BK4819_SetAF(BK4819_AF_MUTE);
 	
 			#ifdef ENABLE_FMRADIO
-				if (gFmRadioMode)
-					BK1080_Mute(true);
+				BK1080_Mute(true);
 			#endif
 			
 			AUDIO_AudioPathOn();
@@ -295,8 +294,7 @@ void AUDIO_PlayBeep(BEEP_Type_t Beep)
 					RADIO_SetModulation(gRxVfo->Modulation);
 	
 				#ifdef ENABLE_FMRADIO
-					if (gFmRadioMode)
-						BK1080_Mute(false);
+					BK1080_Mute(false);
 				#endif
 				
 				if (!gEnableSpeaker)
@@ -436,8 +434,7 @@ void AUDIO_PlayBeep(BEEP_Type_t Beep)
 			RADIO_SetModulation(gRxVfo->Modulation);
 	
 		#ifdef ENABLE_FMRADIO
-			if (gFmRadioMode)
-				BK1080_Mute(false);
+			BK1080_Mute(false);
 		#endif
 		
 		if (!gEnableSpeaker)

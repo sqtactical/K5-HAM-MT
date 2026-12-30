@@ -1,0 +1,24 @@
+# Créditos y licencias · Credits and licences
+
+K5 MESH se publica con licencia [Apache 2.0](LICENSE). · K5 MESH is released under the [Apache 2.0](LICENSE) licence.
+
+## Firmware
+
+- Trabajo original · Original work: Copyright 2023 [DualTachyon](https://github.com/DualTachyon).
+- Base de este proyecto · What this project is based on: [kamilsss655/uv-k5-firmware-custom](https://github.com/kamilsss655/uv-k5-firmware-custom), Copyright 2024 kamilsss655. Si te gusta, puedes apoyar su trabajo en [Patreon](https://www.patreon.com/kamilsss655) o [Ko-fi](https://ko-fi.com/kamilsss655).
+- También con el trabajo de · Also with the work of: [OneOfEleven](https://github.com/OneOfEleven), [egzumer](https://github.com/egzumer), [fagci](https://github.com/fagci), [joaquimorg](https://github.com/joaquimorg), [Tunas1337](https://github.com/Tunas1337), [manujedi](https://github.com/manujedi), [spm81](https://github.com/spm81) y los demás que cita el [README original](docs/README-original.md).
+- Las proporciones de los niveles de potencia se basan en el firmware de · The power level ratios are based on the firmware by [F4HWN](https://github.com/armel/uv-k5-firmware-custom).
+- [CMSIS 5](external/CMSIS_5), de Arm. Apache 2.0.
+- `external/printf`, de Marco Paland. MIT.
+
+El historial de git conserva los commits y los autores originales. Los archivos ajenos que se han cambiado llevan el aviso «Modified 2026 for K5 MESH by sqtactical».
+The git history keeps the original commits and authors. Files from others that have been changed carry that same notice.
+
+## Manual
+
+- Sigue la estructura del manual de · It follows the structure of the manual of [Chirptenna APRS](https://github.com/sqtactical/Chirptenna-APRS).
+- Letras · Fonts: Fira Sans y Fira Mono (SIL Open Font License 1.1); `K5Grande` y `K5Chica` salen de `font.c`.
+
+## Marcas · Trademarks
+
+Proyecto independiente, sin relación con Quansheng ni con Meshtastic. · An independent project, not affiliated with Quansheng or Meshtastic.

@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -27,6 +29,9 @@
 	#include "app/fm.h"
 #endif
 #include "app/generic.h"
+#ifdef ENABLE_HAM
+	#include "app/ham.h"
+#endif
 #include "app/main.h"
 #include "app/scanner.h"
 
@@ -45,6 +50,9 @@
 #include "ui/inputbox.h"
 #include "ui/ui.h"
 #include <stdlib.h>
+#ifdef ENABLE_MESH
+	#include "app/mesh_app.h"
+#endif
 #ifdef ENABLE_MESSENGER
 	#include "app/messenger.h"
 #endif
@@ -242,6 +250,10 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
 #elif defined(ENABLE_SPECTRUM)
 				ACTION_RunSpectrum();
 				gRequestDisplayScreen = DISPLAY_MAIN;
+#elif defined(ENABLE_HAM)
+				gWasFKeyPressed = false;
+				gUpdateStatus   = true;
+				HAM_Scope();
 #endif
 			}
 			else {
@@ -549,6 +561,13 @@ static void MAIN_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 
 	if (!bKeyPressed && !gDTMF_InputMode)
 	{	// menu key released
+		#ifdef ENABLE_MESH
+			if (gWasFKeyPressed) {
+				gWasFKeyPressed = false;
+				MESHAPP_Enter();
+				return;
+			}
+		#endif
 		#ifdef ENABLE_MESSENGER
 			if (gWasFKeyPressed) {
 				

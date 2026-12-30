@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -76,9 +78,13 @@ enum {
 };
 
 enum {
-	OUTPUT_POWER_LOW = 0,
-	OUTPUT_POWER_MID,
-	OUTPUT_POWER_HIGH
+	OUTPUT_POWER_125MW = 0,    // potencias aproximadas
+	OUTPUT_POWER_250MW,
+	OUTPUT_POWER_500MW,
+	OUTPUT_POWER_1W,
+	OUTPUT_POWER_2W5,
+	OUTPUT_POWER_5W,
+	OUTPUT_POWER_COUNT
 };
 
 enum {
@@ -107,6 +113,9 @@ enum {
 #endif
 	ACTION_OPT_BANDWIDTH,
 	ACTION_OPT_SPECTRUM,
+#ifdef ENABLE_HAM
+	ACTION_OPT_CW,
+#endif
 	ACTION_OPT_LEN
 };
 
@@ -126,10 +135,16 @@ enum ALARM_Mode_t {
 };
 typedef enum ALARM_Mode_t ALARM_Mode_t;
 
+#ifdef ENABLE_HAM
+enum { CW_MODE_OFF = 0, CW_MODE_PTT, CW_MODE_PADDLE, CW_MODE_PADDLE_REV, CW_MODE_COUNT };
+enum { CW_WPM_MIN = 5, CW_WPM_DEFAULT = 15, CW_WPM_MAX = 40 };
+#endif
+
 enum ROGER_Mode_t {
 	ROGER_MODE_OFF = 0,
 	ROGER_MODE_ROGER,
-	ROGER_MODE_MDC
+	ROGER_MODE_MDC,
+	ROGER_MODE_COUNT
 };
 typedef enum ROGER_Mode_t ROGER_Mode_t;
 
@@ -198,6 +213,10 @@ typedef struct {
 	#endif
 	POWER_OnDisplayMode_t POWER_ON_DISPLAY_MODE;
 	ROGER_Mode_t          ROGER;
+#ifdef ENABLE_HAM
+	uint8_t               CW_MODE;
+	uint8_t               CW_WPM;
+#endif
 	uint8_t               KEY_1_SHORT_PRESS_ACTION;
 	uint8_t               KEY_1_LONG_PRESS_ACTION;
 	uint8_t               KEY_2_SHORT_PRESS_ACTION;

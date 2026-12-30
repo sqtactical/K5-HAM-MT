@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -108,6 +110,10 @@ enum
 	MENU_D_LIVE_DEC,
 	MENU_PONMSG,
 	MENU_ROGER,
+#ifdef ENABLE_HAM
+	MENU_CW,
+	MENU_CW_WPM,
+#endif
 	MENU_VOL,
 	MENU_BAT_TXT,
 	MENU_AM,
@@ -137,7 +143,7 @@ enum
 extern const uint8_t FIRST_HIDDEN_MENU_ITEM;
 extern const t_menu_item MenuList[];
 
-extern const char        gSubMenu_TXP[3][5];
+extern const char        gSubMenu_TXP[6][9];
 extern const char        gSubMenu_SFT_D[3][4];
 extern const char        gSubMenu_W_N[2][7];
 extern const char        gSubMenu_OFF_ON[2][4];
@@ -158,7 +164,10 @@ extern const char        gSubMenu_D_RSP[4][11];
 #endif
 extern const char* const gSubMenu_PTT_ID[5];
 extern const char        gSubMenu_PONMSG[4][8];
-extern const char        gSubMenu_ROGER[3][6];
+extern const char        gSubMenu_ROGER[ROGER_MODE_COUNT][6];
+#ifdef ENABLE_HAM
+extern const char        gSubMenu_CW[CW_MODE_COUNT][8];
+#endif
 extern const char        gSubMenu_RESET[2][4];
 extern const char* const gSubMenu_F_LOCK[F_LOCK_LEN];
 extern const char        gSubMenu_BACKLIGHT[8][7];

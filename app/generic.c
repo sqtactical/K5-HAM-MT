@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -146,18 +148,6 @@ void GENERIC_Key_PTT(bool bKeyPressed)
 
 	// set maximum squelch to protect the screen from glitching
 	BK4819_SetupSquelch(255, 255, 127, 127, 255, 255);
-
-#ifdef ENABLE_FMRADIO
-	if (gFM_ScanState != FM_SCAN_OFF)
-	{	// FM radio is scanning .. stop
-		FM_Start();
-		#ifdef ENABLE_VOICE
-			gAnotherVoiceID = VOICE_ID_SCANNING_STOP;
-		#endif
-		gRequestDisplayScreen = DISPLAY_FM;
-		goto cancel_tx;
-	}
-#endif
 
 #ifdef ENABLE_FMRADIO
 	if (gScreenToDisplay == DISPLAY_FM)

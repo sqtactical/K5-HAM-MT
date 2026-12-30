@@ -1,0 +1,533 @@
+% K5 MESH user manual, in English. manual.tex is the Spanish original: keep both in step.
+% Build with:  python manual/generar.py --gcc <toolchain>/bin
+% Licensed under the Apache License, Version 2.0
+\documentclass[11pt,a4paper]{article}
+\newcommand{\idioma}{en}
+\input{estilo}
+\hypersetup{pdftitle={K5 MESH · User manual},pdfauthor={K5 MESH}}
+
+\begin{document}
+\portada{User manual}{standard and HAM v0.1}{Mesh text messaging for the Quansheng UV-K5, and it is still a walkie-talkie\\[3pt]\small\textbf{Experimental version:} tested in an emulator, not yet on a real radio}
+
+\setcounter{page}{2}
+{\renewcommand{\contentsname}{What's inside}\setcounter{tocdepth}{1}\sffamily\tableofcontents}
+\vfill
+\begin{nota}
+\textbf{How to read this manual.} The screens are the firmware's own, drawn pixel by pixel. The coloured numbers point to each part, which is
+explained alongside. \tecla{M} is a key; \dice{Modem} is text you will see on the screen; \boton{Write} is a button on the web page.
+Anything marked \ham{} exists only in the amateur radio version.
+\end{nota}
+
+% ==================================================================
+\capitulo{Start here}{START}
+\subsection{What is this?}
+\textbf{K5 MESH} is a firmware for the Quansheng UV-K5 that adds \textbf{mesh text messaging}, in the style of Meshtastic. Each radio can
+repeat the others' messages, so they travel further than a single transmission. The radio is still a walkie-talkie, with FM radio and its channels.
+
+\begin{aviso}
+\textbf{It is not compatible with LoRa or Meshtastic.} The UV-K5 has no LoRa radio: it only talks to other UV-K5s running K5 MESH.
+\end{aviso}
+
+\subsection{Two versions}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{B{3.9cm} L L}
+\toprule
+ & \sffamily\bfseries Standard & \sffamily\bfseries HAM \\ \midrule
+File & \texttt{firmware-en.packed.bin} & \texttt{firmware-ham-en.packed.bin} \\
+Encrypted messages & Yes, with a phrase or an AES-256 key & No: everything is sent in the clear \\
+Your name & Anything you like & Callsign and SSID: \texttt{EA1ABC-7} \\
+Morse code (CW) & No & With the PTT or a paddle \\
+Band scope & No & Yes \\
+Voice inverter & Yes & No \\ \bottomrule
+\end{tabularx}
+\end{center}
+The two understand each other on channels that are not encrypted.
+
+\subsection{In five steps}
+\begin{enumerate}
+  \item Save a \textbf{backup} of each radio and install the firmware (chapter~\ref{sec:instalar}).
+  \item Set the radios to the \textbf{same frequency}.
+  \item Press \tecla{F} and then \tecla{M} on each one: they enter messaging.
+  \item Press \tecla{M}, write with the number keys, and press \tecla{M} again to send.
+  \item When you want to talk, \tecla{EXIT} takes you back to the walkie-talkie.
+\end{enumerate}
+
+\begin{peligro}
+\textbf{Never transmit without an antenna}: you can damage the radio. Transmitting also has rules: which frequencies, how much power and whether you may encrypt depend
+on your country and your licence. Encryption is usually forbidden on the amateur bands; that is what the HAM version is for.
+\end{peligro}
+
+% ==================================================================
+\capitulo{Installing the firmware}{INSTALL}\label{sec:instalar}
+\subsection{Before you begin}
+\begin{itemize}
+  \item A \textbf{UV-K5 V1} radio (DP32G030 processor, \emph{bootloader} 2.x to 4.x). Many flashing programs show that number when they connect.
+  \item A Kenwood or Baofeng type USB programming cable.
+  \item A computer with Chrome or Edge, and a charged battery.
+\end{itemize}
+\begin{peligro}
+\textbf{Do not install it on a V2 or V3.} They have a different processor: it will not work and may leave the radio unusable.
+\end{peligro}
+
+\subsection{1. Backup}
+\begin{enumerate}
+  \item Switch the radio on as usual and plug the cable \textbf{all the way in}: it often needs a firm push.
+  \item Open \texttt{web/programador.html} and press \boton{Connect and read}. It also works with the original firmware.
+  \item Press \boton{Backup} and save the file under that radio's name.
+\end{enumerate}
+Make a backup of \textbf{every} radio: it includes its calibration, which is unique.
+
+\clearpage
+\subsection{2. Installation}
+\begin{enumerate}
+  \item Switch the radio off. Hold \tecla{PTT} while you switch it on: the flashlight stays lit and the screen stays blank.
+  \item Plug in the cable and open your UV-K5 flashing program.
+  \item Choose \texttt{salida/firmware-en.packed.bin} or \texttt{salida/firmware-ham-en.packed.bin} and install it.
+  \item When it finishes, switch off and on again. You should see this screen:
+\end{enumerate}
+\begin{pantalla}{arranque}{\llamada{1}{104}{45}{137}{45}\llamada{2}{8}{63}{8}{75}\llamada{3}{115}{63}{115}{75}}
+\begin{leyenda}
+  \item Version. The other one says \dice{HAM v0.1}.
+  \item The radio's name. It appears once you have entered messaging for the first time.
+  \item Battery.
+\end{leyenda}
+\end{pantalla}
+
+\begin{aviso}
+Messaging stores its settings where the original firmware keeps the \textbf{DTMF contacts}, and erases them. The radio channels are kept.
+\end{aviso}
+To go back, install the firmware you had before in the same way.
+
+% ==================================================================
+\capitulo{Setting up from the computer}{THE WEB PAGE}\label{sec:web}
+Everything can be set up with \texttt{web/programador.html}, in Chrome or Edge. It is a file on your computer: \textbf{it sends nothing to the internet}. Choose the language at the top right.
+
+\begin{center}\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}\fcolorbox{tinta}{white}{\includegraphics[width=0.8\linewidth]{web-mensajeria}}\end{center}
+
+\begin{enumerate}
+  \item Switch the radio on as usual, plug in the cable and press \boton{Connect and read}.
+  \item Choose the port in the browser's window.
+  \item Change whatever you like and press \boton{Write to the radio}.
+  \item Check the list of changes and press \boton{Write}. The radio restarts by itself.
+\end{enumerate}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{B{3.9cm} L}
+\toprule
+\normalfont Tab & What is there \\ \midrule
+Messaging & Name or callsign, role, hops, modem, frequency, power and the 7 message channels. \\
+Radio channels & The 200 voice channels. Search, move and duplicate them, or exchange them with CHIRP as CSV. \\
+Frequencies A and B & What each half of the screen shows: a frequency or a stored channel. \\
+Settings & Receiving, transmitting, scanning, backlight, keys, battery, DTMF and allowed bands. CW too, on the HAM version. \\ \bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}\fcolorbox{tinta}{white}{\includegraphics[width=0.8\linewidth]{web-escribir}}\end{center}
+
+\subsection{The same setup on several radios}
+\begin{enumerate}
+  \item With nothing connected, choose the version and press \boton{Prepare a configuration}.
+  \item Set it up as you like and press \boton{Save configuration}.
+  \item Connect a radio. \boton{Open file…} loads it and \boton{Write to the radio} applies it.
+  \item Repeat step 3 with the others.
+\end{enumerate}
+Each radio keeps its identity, its calibration and its name, if it already has one.
+
+\begin{aviso}
+The \texttt{.bin} backups and the \texttt{.json} configurations \textbf{contain the keys} to your encrypted channels. Do not share them.
+\end{aviso}
+
+% ==================================================================
+\capitulo{The keys}{KEYS}
+\teclado{menu}{exit}{space}{function}{PTT: talk}{Upper side key}{Lower side key}{Numbers, letters\\and functions}{Pressed before another\\key, changes what it does.\\Long: lock keypad}{diagram, not to scale}
+
+\subsection{Three ways to press}
+\begin{itemize}
+  \item \textbf{Short}: press and release.
+  \item \textbf{Long}: hold until the radio responds.
+  \item \textbf{\tecla{F} and another}: press them \emph{one after the other}, not together. An \dice{F} appears at the top while it waits.
+\end{itemize}
+
+\subsection{Side keys}
+Choose what they do on the web page or in the menu. This is how they come:
+\begin{center}\small
+\begin{tabularx}{0.95\linewidth}{B{3.6cm} L L}
+\toprule
+ & Short & Long \\ \midrule
+Upper & Monitor: opens the squelch & Flashlight \\
+Lower & Scan & Nothing \\ \bottomrule
+\end{tabularx}
+\end{center}
+You can also give the long press of \tecla{M} a function: change the power, switch on the FM radio, lock the keypad…
+
+% ==================================================================
+\capitulo{The radio}{WALKIE}
+\subsection{Main screen}
+\begin{center}
+\lcd[0.6\linewidth]{principal}{\llamada{1}{0}{12}{-13}{5}\llamada{2}{1}{19}{-13}{17}\llamada{3}{0}{27}{-13}{29}\llamada{4}{82}{8}{82}{-11}\llamada{5}{104}{27}{141}{29}\llamada{6}{34}{43}{-13}{43}\llamada{7}{57}{61}{57}{75}\llamada{8}{127}{3}{141}{3}}
+\end{center}
+\begin{leyenda}
+  \item \textbf{Arrow}: the main frequency, the one you transmit on.
+  \item \textbf{Band} (\dice{F6}) or stored channel number (\dice{M12}).
+  \item \textbf{Power}, as letters.
+  \item \textbf{Frequency} in MHz. Channels can show their name instead; choose it on the web page.
+  \item Channel \textbf{width}. To its left you will see the tone (\dice{CT}, \dice{DCS}) or the mode (\dice{AM}, \dice{USB}).
+  \item \textbf{Name} of the channel in the lower half.
+  \item Repeater \textbf{offset}: \dice{+} or \dice{-}.
+  \item \textbf{Battery}: percentage, volts or just the icon.
+\end{leyenda}
+The two arrows facing each other at the top mean that the radio is listening to both frequencies at once.
+
+\subsection{Talking}
+Choose a half with \tecla{F} \tecla{2}, hold \tecla{PTT} and talk. Type the frequency as six digits (\texttt{433500} is 433.500~MHz) or the channel as
+three (\texttt{012}). \arr{} and \aba{} move up and down. In AM and USB the radio only receives; in USB, the HAM version also sends Morse code.
+
+\subsection{Power}
+\begin{center}\small
+\begin{tabularx}{0.95\linewidth}{*{6}{>{\centering\arraybackslash}X}}
+\toprule
+{\chica EL} & {\chica UL} & {\chica VL} & {\chica L} & {\chica M} & {\chica H} \\ \midrule
+125 mW & 250 mW & 500 mW & 1 W & 2.5 W & 5 W \\ \bottomrule
+\end{tabularx}
+\end{center}
+Change it with \tecla{F} \tecla{6}; each channel remembers its own. These are \textbf{approximate} values, worked out from the factory calibration: they vary with the frequency and the battery.
+
+\subsection{Functions with F}
+Holding a number does the same as \tecla{F} and that number, except for 5.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{B{1.6cm} L B{1.6cm} L}
+\toprule
+\normalfont Key & What it does & \normalfont Key & What it does \\ \midrule
+F + 0 & FM radio & F + 6 & Change the power \\
+F + 1 & On a frequency: next band. On a channel: copy it as a frequency & F + 7 & Add the channel to the scan lists or take it out \\
+F + 2 & Switch between A and B & F + 8 & Swap receive and transmit \\
+F + 3 & Switch between frequency and channels & F + 9 & Go to the favourite channel \\
+F + 4 & Copy the frequency of a nearby radio & F + * & Find a signal's tone \\
+F + 5 & Band scope \ham & F + M & \textbf{Messaging} \\ \bottomrule
+\end{tabularx}
+\end{center}
+Also, a long \tecla{*} starts \textbf{scanning} and \tecla{EXIT} stops it. While transmitting, the \textbf{lower side key} sends the 1750~Hz tone that opens
+repeaters, and the numbers send DTMF tones.
+
+\subsection{FM radio}
+\begin{pantalla}{fm}{\llamada{1}{80}{52}{137}{52}}
+\begin{leyenda}\item Station. \arr{} and \aba{} look for the next one; \tecla{EXIT} switches it off. \end{leyenda}
+Messaging and FM do not work at the same time.
+\end{pantalla}
+
+\subsection{The menu}
+\begin{center}\pie{menu}{\tecla{M} opens the menu. \arr{} and \aba{} move through it}\hfill\pie{menu-dentro}{\tecla{M} goes in: arrows to choose and \tecla{M} to save}\end{center}
+\tecla{EXIT} leaves without saving. Almost everything is easier from the web page, which shows each setting's name in this menu next to it.
+
+% ==================================================================
+\capitulo{Messaging}{MESSAGES}\label{sec:mensajes}
+\tecla{F} and then \tecla{M} go in; \tecla{EXIT} leaves. While you are inside there is \textbf{no voice or FM}, and the \tecla{PTT} only beeps. Outside it, the radio
+neither receives messages nor forwards them.
+
+\subsection{The chat}
+\begin{center}
+\lcd[0.68\linewidth]{chat}{\llamada{1}{0}{10}{-13}{5}\llamada{2}{108.7}{8}{108.7}{-11}\llamada{3}{127}{10}{141}{10}\llamada{4}{0}{26}{-13}{24}\llamada{5}{0}{33}{-13}{36}\llamada{6}{0}{47}{-13}{49}\llamada{7}{60}{63}{60}{75}}
+\end{center}
+\begin{leyenda}
+  \item \textbf{Channel} and its name. The \dice{*} means it is encrypted.
+  \item Your radio's \textbf{role} (chapter~\ref{sec:malla}).
+  \item \textbf{Nodes}: how many radios you have heard.
+  \item \textbf{Your message}, with its mark and \dice{>}.
+  \item \textbf{Another radio's message}, with its name.
+  \item Sending \textbf{mark}.
+  \item \textbf{Help}: what each key does.
+\end{leyenda}
+\begin{center}\small
+\begin{tabularx}{0.95\linewidth}{>{\chica\centering\arraybackslash}p{1.4cm} L}
+\toprule
+\normalfont Mark & What it means \\ \midrule
+. & Sending. \\
++ & Confirmed. For a private message, it has arrived. On a channel, at least one other radio has forwarded it. \\
+! & Not confirmed after three attempts. \\ \bottomrule
+\end{tabularx}
+\end{center}
+\begin{nota}
+On a channel, \dice{!} does not always mean that nobody has read it: a CLIENT\_MUTE radio reads it but does not forward it.
+\end{nota}
+\arr{} and \aba{} change channel, and the \textbf{side keys} scroll through the messages. The last 12 are kept until you switch the radio off. If a message arrives on another channel, the chat jumps to it.
+
+\subsection{Writing}
+Press \tecla{M} in the chat. Each key gives several letters, and a \textbf{box shows which one is next}.
+\begin{center}
+\lcd[0.68\linewidth]{editor}{\llamada{1}{0}{19}{-13}{15}\llamada{2}{0}{27}{-13}{29}\llamada{3}{36}{42}{-13}{45}\llamada{4}{65}{36}{141}{28}\llamada{5}{94}{51.5}{141}{48}\llamada{6}{93}{16}{141}{17}\llamada{7}{126}{10}{141}{6}}
+\end{center}
+\begin{leyenda}
+  \item \textbf{Recipient}: \dice{ALL} on the channel, or one radio.
+  \item \textbf{Your message}, with the cursor.
+  \item The \textbf{key} you are pressing.
+  \item \textbf{Chosen letter}, highlighted. Press again to move to the next one.
+  \item \textbf{Time}: when the bar runs out (1 second), the letter is set.
+  \item \textbf{Keyboard}: \dice{abc}, \dice{ABC} or \dice{123}. Change it with \tecla{*}.
+  \item \textbf{Characters} used, out of a maximum of 48.
+\end{leyenda}
+\begin{pantalla}{letras}{}
+A \textbf{long} \tecla{*} shows this crib. Any key closes it.
+\begin{itemize}
+  \item \textbf{Long} number: types the digit.
+  \item \tecla{F}: delete. \textbf{Long}: delete everything.
+  \item \arr{} \aba{}: move the cursor.
+  \item \tecla{M}: send. \textbf{Long}: choose recipient.
+  \item \tecla{EXIT}: go back and keep the text.
+\end{itemize}
+\end{pantalla}
+\begin{consejo}
+The Spanish letter \textbf{ñ} is on 6, after the “o”. There are no accents: they do not fit in the screen's letters.
+\end{consejo}
+
+\subsection{Nodes and private messages}
+Press \tecla{*} in the chat to see the radios you have heard, up to 12.
+\begin{pantalla}{nodos}{\llamada{1}{4}{24}{-9}{24}\llamada{2}{54}{35}{54}{75}\llamada{3}{72}{21}{72}{-10}\llamada{4}{127}{24}{137}{24}}
+\begin{leyenda}
+  \item \textbf{Name}.
+  \item \textbf{Role}: \dice{C} CLIENT, \dice{M} CLIENT\_MUTE, \dice{R} ROUTER.
+  \item \textbf{Signal}, if you hear it directly. If not, the \textbf{hops} it took.
+  \item \textbf{Minutes} since it was last heard.
+\end{leyenda}
+\end{pantalla}
+Choose one with the arrows and press \tecla{M} to write only to that radio.
+\begin{center}\pie{privado-escribir}{The top line shows who it is for}\hfill\pie{privado-otro}{The other radio sees it with \dice{(priv)}}\end{center}
+\begin{aviso}
+\textbf{“Private” does not mean secret.} It uses the channel's key: normal radios do not show it to others, but anyone with the key could read it with modified
+firmware. On a channel that is not encrypted, anyone at all.
+\end{aviso}
+
+% ==================================================================
+\capitulo{Mesh settings}{SETTINGS}
+Press \tecla{F} in the chat. The arrows choose, \tecla{M} changes the value or opens a list, and \tecla{EXIT} goes back.
+\begin{center}\pie{ajustes}{At the top right, the radio's identifier}\hfill\pie{ajustes-2}{The list continues further down}\end{center}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{B{3.3cm} L}
+\toprule
+\normalfont Setting & What it does \\ \midrule
+Channels & The 7 message channels. \\
+Frequency & A fixed one for messages. If empty, it uses the main screen's. \\
+Power & A fixed one, or the main screen's (\dice{VFO}). \\
+Modem & Speed and way of sending the data (chapter~\ref{sec:malla}). \\
+FEC correction & Repairs damaged messages. Best left on \dice{YES}. \\
+Name & Up to 8 characters. On the HAM version, the \textbf{callsign}. \\
+Role & CLIENT, CLIENT\_MUTE or ROUTER. \\
+Hops & How many times your message can be forwarded, from 1 to 7. It comes set to 3. \\
+Alert & Beep when a message arrives. \\
+Autostart & Enter messaging at power-on. \\ \bottomrule
+\end{tabularx}
+\end{center}
+\begin{center}\pie{modem}{\tecla{M} opens the list; press it again to choose}\hfill\pie{frecuencia}{For the decimal point, \tecla{*}}\end{center}
+Messages are always sent simplex and without tones, even if the voice channel has them. The frequency in the picture is an example, not a recommendation.
+
+\subsection{Message channels}
+\begin{pantalla}{canales}{\llamada{1}{5}{19}{-9}{15}\llamada{2}{127}{18}{137}{14}\llamada{3}{127}{25}{137}{28}\llamada{4}{5}{31}{-9}{33}}
+\begin{leyenda}
+  \item Number and name.
+  \item \dice{NOT ENCRYPTED}: anyone can read it.
+  \item \dice{PHRASE} or \dice{AES-256}: encrypted.
+  \item Free slot.
+\end{leyenda}
+\end{pantalla}
+\textbf{To create one}: choose a free slot, press \tecla{M} and type a name. It becomes active. There must always be at least one.
+
+\begin{nota}
+The first channel is called \dice{Publico} in both languages. The name is part of what lets radios understand each other: if you change it, change it on all of them. Radios with the English and the Spanish firmware work together.
+\end{nota}
+
+\subsection{Encrypting a channel with a phrase}
+\begin{center}\pie{canal}{Open the channel and choose \dice{Encryption}}\hfill\pie{frase}{Type the phrase and press \tecla{M}. It takes about 2 seconds}\end{center}
+Do the same on every radio: \textbf{the channel name and the phrase} must match, including capitals and spaces. Leaving the phrase empty removes the encryption.
+\begin{consejo}
+Use four or five random words, not a name or a single word. An \textbf{AES-256 key} created on the web page is the most secure: it cannot be typed on the radio, but it can be copied to the others from the computer.
+\end{consejo}
+
+% ==================================================================
+\capitulo{How the mesh works}{THE MESH}\label{sec:malla}
+\dibujomalla{Ann}{Eve}{Luke}{first hop}{second hop}
+Ann and Luke cannot hear each other, but Eve hears both: Eve's radio repeats Ann's message and it reaches Luke. If several radios could repeat it, they wait a little and normally only one does, to keep the channel free.
+
+\subsection{Roles}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{B{3.3cm} L}
+\toprule
+CLIENT & The usual one. Repeats other radios' messages if nobody has done so already. \\
+CLIENT\_MUTE & Sends and receives, but does not repeat. For a second radio right next to another. \\
+ROUTER & Always repeats, and goes first. For a radio somewhere high up. \\ \bottomrule
+\end{tabularx}
+\end{center}
+\begin{consejo}
+\textbf{One well-placed radio} as ROUTER is usually enough. Many at once fill the channel with repeats. And set only the hops you need: each one uses the channel again.
+\end{consejo}
+
+\subsection{Modem: range or speed}
+\textbf{Every radio must use the same one.} The time is for a message of about 35 characters with FEC, calculated.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{B{2.6cm} p{1.8cm} L}
+\toprule
+\normalfont Modem & Time & What for \\ \midrule
+FSK 300 & 2.5 s & Experimental, the slowest. \\
+FSK 450 & 1.6 s & Long range. \\
+FSK 700 & 1.1 s & In between. \\
+FFSK 1200 & 0.6 s & \textbf{The default.} Audio tones. \\
+FFSK 2400 & 0.3 s & Audio tones, faster. \\
+FSK 2400 & 0.3 s & Direct, faster. \\
+FSK 4800 & 0.15 s & Experimental: beyond what the chip's maker documents. \\ \bottomrule
+\end{tabularx}
+\end{center}
+\textbf{FEC} adds 16 bytes and corrects up to 8 damaged ones in each transmission. It can be on in some radios and off in others: the receiver detects it by itself.
+
+\subsection{What encryption protects}
+\begin{itemize}
+  \item On an encrypted channel, nobody without the key can \textbf{read, alter or make up} a message.
+  \item \textbf{Who is talking to whom} is always visible, as in Meshtastic.
+  \item The key proves that someone belongs to the channel, \textbf{not who they are}: one member can pose as another.
+  \item On a channel that is not encrypted, anyone can read, and write under any name.
+\end{itemize}
+\begin{aviso}
+The radio has no password and the keys can be read with the cable. \textbf{If you lose a radio, change the keys} on all the others.
+\end{aviso}
+
+% ==================================================================
+\capitulo{The HAM version}{HAM}
+For licensed radio amateurs. Everything so far applies, except encryption and the voice inverter, which do not exist here. It does not show or forward other radios' encrypted messages either.
+
+\subsection{Your callsign}
+\begin{pantalla}{ham-indicativo}{\llamada{1}{0}{27}{-9}{27}\llamada{2}{29}{33}{29}{75}}
+\begin{leyenda}
+  \item \textbf{Callsign}, for example \texttt{EA1ABC}.
+  \item \textbf{SSID}, optional: a hyphen and a number from 1 to 15.
+\end{leyenda}
+\end{pantalla}
+You are asked for it the first time you write. \textbf{Without a callsign, messaging transmits nothing.} After that it is sent in the clear at least every 10 minutes while you are in messaging.
+\begin{center}\pie{ham-chat}{Messages show the callsign of whoever wrote them}\hfill\pie{ham-nodos}{So does the node list}\end{center}
+
+\subsection{Band scope}
+Press \tecla{F} \tecla{5} on the main screen, or assign it to a side key (\dice{SCOPE}).
+\begin{center}
+\lcd[0.68\linewidth]{ham-analizador}{\llamada{1}{7}{12}{-13}{9}\llamada{2}{119}{12}{141}{9}\llamada{3}{78}{22}{141}{24}\llamada{4}{0}{50}{-13}{47}\llamada{5}{62}{63}{62}{75}}
+\end{center}
+\begin{leyenda}
+  \item \textbf{Centre frequency}. \arr{} and \aba{} move it.
+  \item \textbf{Width} on each side. \tecla{*} changes it: 200~kHz, 400~kHz, 800~kHz or 3.2~MHz.
+  \item \textbf{Strongest signal}, marked with dots.
+  \item Background \textbf{noise}.
+  \item Frequency and level of the strongest one. \tecla{M} tunes to it.
+\end{leyenda}
+You hear nothing while it is open. \tecla{EXIT} leaves.
+
+\begin{nota}
+If you move a radio from the standard version to HAM, its encrypted channels stay stored but unused, and show up as free. If you take one of those slots, its key is erased.
+\end{nota}
+
+% ==================================================================
+\capitulo{Morse code}{CW}
+\ham{} With the \tecla{PTT} itself, a straight key or a paddle. What goes on the air depends on the channel's mode (\dice{Demodu} menu):
+\begin{center}\pie{ham-mcw}{\dice{MCW}, FM channel: a 700 Hz tone that any walkie-talkie can hear}\hfill\pie{ham-cw}{\dice{CW}, USB channel: a clean carrier, for CW or SSB radios}\end{center}
+In \dice{CW} the radio listens 700~Hz lower, so that a carrier on the displayed frequency is heard as a tone. Open the squelch for weak signals.
+
+\subsection{Switching it on}
+\begin{center}\pie{ham-menu-cw}{\dice{CW} menu}\hfill\pie{ham-menu-wpm}{\dice{CW WPM} menu: 5 to 40 words per minute}\end{center}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{B{2.2cm} L}
+\toprule
+\normalfont\dice{CW} & What it does \\ \midrule
+OFF & Off: the PTT transmits voice. \\
+PTT & The PTT key, or a straight key connected externally. \\
+PADDLE & Two levers, dot and dash. Squeezing both alternates them (iambic B). \\
+PAD INV & The same, with dot and dash swapped. \\ \bottomrule
+\end{tabularx}
+\end{center}
+The radio transmits from the first press and goes back to listening after ten dots without keying. Assign \dice{CW} to a side key to switch it on and off quickly.
+\begin{itemize}
+  \item \dice{TxTOut}, the maximum transmit time, also cuts off Morse code. Raise it for long messages.
+  \item With the PTT, above about 25 words per minute the first element may come out short. A paddle is better there.
+\end{itemize}
+
+\subsection{Connecting a paddle}
+It goes into the microphone connector, the two-plug Kenwood type.
+\dibujopaddle{sleeve}{ring}{tip}{3.5}{2.5}{\textbf{Dot}, or straight key}{\textbf{Dash}}{\textbf{Common}}
+\begin{peligro}
+\textbf{The 1~kΩ resistor on the dash line is essential}: that contact is also an output of the radio. This is the connector's usual wiring, but it \textbf{has not been checked on a UV-K5}: measure it with a multimeter before soldering.
+\end{peligro}
+\begin{itemize}
+  \item Do not use mono plugs: they join contacts together.
+  \item Paddles made for the CEC firmware work differently and are no use here.
+  \item The programming cable uses the same contacts: connect one or the other.
+\end{itemize}
+
+% ==================================================================
+\capitulo{If something goes wrong}{PROBLEMS}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{B{5.2cm} L}
+\toprule
+\normalfont What happens & Try this \\ \midrule
+Messages do not arrive & Both radios in messaging, with the same frequency, the same modem and the same channel. If it is encrypted, the same phrase or key. \\
+\dice{TX NOT ALLOWED} appears & The radio cannot transmit on that frequency. On the web page, look at \web{Where it can transmit} and check that \web{Receive converter} is 0. \\
+The main screen shows \dice{TX DISABLE} & The same, or the channel is in AM or USB, which only receive. \\
+The message stays at \dice{!} & Nobody has confirmed it. Move closer, raise the power or use a slower modem. \\
+The PTT only beeps & You are in messaging: \tecla{EXIT} to go back to talking. \\
+The keys do not respond & Keypad locked: long \tecla{F}. \\
+\dice{Encryption} cannot be changed & The channel uses an AES-256 key: change it on the web page. \\
+HAM rejects the callsign & Letters and digits and, if you like, a hyphen and a number from 1 to 15: \texttt{EA1ABC-7}. \\
+The web page cannot find the radio & Chrome or Edge on a computer, cable pushed all the way in and radio switched on as usual, without holding PTT. Close other programs that use the port. \\
+It does not switch on after installing & Go back to flashing mode (\tecla{PTT} while switching on) and repeat. Check that the radio is a V1. \\ \bottomrule
+\end{tabularx}
+\end{center}
+\begin{nota}
+The firmware is \textbf{still being tested} and has not been used on a real radio yet. Do not rely on it in an emergency: call \textbf{112} or your local emergency number.
+\end{nota}
+
+% ==================================================================
+\capitulo{Cheat sheet}{CHEAT SHEET}
+\newcommand{\ch}[2]{\textsf{\textbf{#1}} & #2 \\}
+\setlength{\columnsep}{6mm}
+\begin{multicols}{2}\small
+\begin{chuleta}{WALKIE}\begin{tabularx}{\linewidth}{@{}p{16mm}@{\hspace{2mm}}L@{}}
+\ch{F M}{messaging}\ch{F 2}{A or B}\ch{F 3}{frequency or channels}\ch{F 6}{power}\ch{F 0}{FM radio}\ch{* long}{scan}\ch{F long}{lock keypad}\ch{M}{menu}
+\end{tabularx}\end{chuleta}
+\begin{chuleta}{CHAT}\begin{tabularx}{\linewidth}{@{}p{16mm}@{\hspace{2mm}}L@{}}
+\ch{M}{write}\ch{▲ ▼}{change channel}\ch{side keys}{scroll messages}\ch{*}{nodes and private messages}\ch{F}{settings}\ch{EXIT}{back to the walkie-talkie}
+\end{tabularx}\end{chuleta}
+\begin{chuleta}{MARKS}\begin{tabularx}{\linewidth}{@{}>{\chica}p{16mm}@{\hspace{2mm}}L@{}}
+. & sending \\ + & confirmed \\ ! & not confirmed \\ 2* & encrypted channel \\
+\end{tabularx}\end{chuleta}
+\columnbreak
+\begin{chuleta}{WRITING}\begin{tabularx}{\linewidth}{@{}p{16mm}@{\hspace{2mm}}L@{}}
+\ch{0 to 9}{letters (long: the digit)}\ch{*}{abc, ABC, 123 (long: help)}\ch{F}{delete (long: everything)}\ch{▲ ▼}{move the cursor}\ch{M}{send (long: recipient)}\ch{EXIT}{leave and keep the text}
+\end{tabularx}\end{chuleta}
+\begin{chuleta}{HAM ONLY}\begin{tabularx}{\linewidth}{@{}p{16mm}@{\hspace{2mm}}L@{}}
+\ch{F 5}{band scope}\ch{CW}{Morse code menu}\ch{CW WPM}{speed}
+\end{tabularx}\end{chuleta}
+\begin{chuleta}{TO UNDERSTAND EACH OTHER}The same on every radio: \textbf{frequency, modem, channel name and phrase}.\end{chuleta}
+\begin{chuleta}{REMEMBER}Antenna before transmitting.\\Backup before installing.\\Real emergency: \textbf{112} or your local number.\end{chuleta}
+\end{multicols}
+
+% ==================================================================
+\capitulo{Appendices}{APPENDICES}
+\subsection{Limits}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{B{5.2cm} L}
+\toprule
+Message & 48 characters \\
+Stored messages & 12, until the radio is switched off \\
+Nodes in the list & 12 \\
+Message channels & 7, with names of up to 12 characters \\
+Secret phrase & 32 characters \\
+Voice channels & 200 \\ \bottomrule
+\end{tabularx}
+\end{center}
+\subsection{CHIRP CSV}
+The web page imports and exports the voice channels in CHIRP's format. It leaves out the scan lists and the options under \web{More}, except the step. When importing, it tells you what it could not bring over exactly.
+\subsection{Technical details}
+\begin{itemize}
+  \item AES-256 encryption in CTR mode, with a 4-byte signature on each message.
+  \item The phrase becomes a key through 2000 rounds of AES-256. The radio stores the key, not the phrase.
+  \item The message header follows Meshtastic's format, although the way of transmitting it is different.
+\end{itemize}
+\subsection{Licence and credits}
+K5 MESH is free software under the \textbf{Apache 2.0} licence. It is based on \textbf{kamilsss655}'s firmware, which in turn brings together the work of DualTachyon, OneOfEleven, egzumer, fagci and joaquimorg, among others.
+The proportions of the power levels are based on F4HWN's firmware. This manual follows the structure of the \textbf{Chirptenna APRS} one.
+
+The letters in the headings are the screen's own, taken from \texttt{font.c}. To rebuild the manual when the firmware changes:
+\begin{center}\texttt{python manual/generar.py -{}-gcc <toolchain>/bin}\end{center}
+\end{document}

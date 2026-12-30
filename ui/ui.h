@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -32,6 +34,9 @@ enum GUI_DisplayType_t
 	DISPLAY_AIRCOPY,
 	#ifdef ENABLE_MESSENGER
 		DISPLAY_MSG,
+	#endif
+	#ifdef ENABLE_MESH
+		DISPLAY_MESH,
 	#endif
 	DISPLAY_INVALID = 0xFFu
 };

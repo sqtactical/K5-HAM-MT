@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -133,6 +135,10 @@ void SETTINGS_SaveSettings(void)
 	State[3] = gEeprom.TX_VFO;
 	State[4] = gEeprom.BATTERY_TYPE;
 	State[5] = gEeprom.SQL_TONE;
+#ifdef ENABLE_HAM
+	State[6] = gEeprom.CW_MODE;
+	State[7] = gEeprom.CW_WPM;
+#endif
 	EEPROM_WriteBuffer(0x0EA8, State, true);
 
 	State[0] = gEeprom.DTMF_SIDE_TONE;
@@ -221,9 +227,10 @@ void SETTINGS_SaveChannel(uint8_t Channel, uint8_t VFO, const VFO_Info_t *pVFO, 
 			State[1] =  pVFO->freq_config_TX.Code;
 			State[2] = (pVFO->freq_config_TX.CodeType << 4) | pVFO->freq_config_RX.CodeType;
 			State[3] = (pVFO->Modulation << 4) | pVFO->TX_OFFSET_FREQUENCY_DIRECTION;
-			State[4] = 0
+			// bits 2, 3 y 7: ver RADIO_ConfigureChannel
+			static const uint8_t power_bits[OUTPUT_POWER_COUNT] = { 0x80, 0x84, 0x00, 0x0C, 0x04, 0x08 };
+			State[4] = power_bits[pVFO->OUTPUT_POWER]
 				| (pVFO->BUSY_CHANNEL_LOCK << 4)
-				| (pVFO->OUTPUT_POWER      << 2)
 				| ((pVFO->CHANNEL_BANDWIDTH != BK4819_FILTER_BW_WIDE) << 1)
 				| (pVFO->FrequencyReverse  << 0);
 			if(pVFO->CHANNEL_BANDWIDTH != BK4819_FILTER_BW_WIDE)

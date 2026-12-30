@@ -1,0 +1,183 @@
+% Aspecto comun de los manuales (manual.tex y manual-en.tex): letras, colores, cajas y dibujos.
+% Licensed under the Apache License, Version 2.0
+\usepackage[a4paper,top=25mm,bottom=22mm,left=20mm,right=20mm,headsep=8mm]{geometry}
+\providecommand{\idioma}{es}
+\newcommand{\es}[2]{\ifnum\strcmp{\idioma}{es}=0 #1\else #2\fi}
+\es{\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}}{\usepackage[british]{babel}}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{array,tabularx,booktabs}
+\usepackage{multicol}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\es{\graphicspath{{img/}}}{\graphicspath{{img/en/}{img/}}}
+
+% ------------------------------------------------------------------ letras: Fira para leer, las de la radio para rotular
+\setmainfont{FiraSans}[Extension=.otf, UprightFont=*-Light, BoldFont=*-SemiBold, ItalicFont=*-LightItalic, BoldItalicFont=*-SemiBoldItalic]
+\setsansfont{FiraSans}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+\setmonofont{FiraMono}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, Scale=0.9]
+\newfontfamily\grande{K5Grande}[Path=fuentes/, Extension=.ttf]
+\newfontfamily\chica{K5Chica}[Path=fuentes/, Extension=.ttf]
+
+\definecolor{papel}{HTML}{F5F6F2}
+\definecolor{lcd}{HTML}{D6DBD0}
+\definecolor{tinta}{HTML}{15180F}
+\definecolor{gris}{HTML}{5D665F}
+\definecolor{cobre}{HTML}{B34A00}
+
+\pagecolor{papel}
+\color{tinta}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\linespread{1.08}
+\setlength{\emergencystretch}{2em}
+
+% la linea de puntos de la pantalla: un pixel si, otro no
+\newcommand{\puntos}[1][\linewidth]{\tikz\draw[tinta,line width=1.1pt,dash pattern=on 1.1pt off 1.1pt] (0.55pt,0) -- ({#1-0.55pt},0);}
+\newcommand{\inverso}[1]{\tikz[baseline=(n.base)]\node[fill=tinta,text=lcd,inner xsep=5pt,inner ysep=4pt](n){#1};}
+
+% ------------------------------------------------------------------ titulos
+\newcommand{\dosdig}[1]{\ifnum#1<10 0\fi\number#1}
+\newcommand{\seccioncorta}{}
+\titleformat{\section}[display]{}
+  {\inverso{\grande\fontsize{15}{15}\selectfont\dosdig{\value{section}}}\hspace{8pt}{\grande\fontsize{15}{15}\selectfont\seccioncorta}}
+  {4pt}{\raggedright\grande\fontsize{23}{27}\selectfont}[{\vspace{-7pt}\puntos}]
+\titlespacing*{\section}{0pt}{0pt}{12pt}
+\titleformat{\subsection}{\needspace{4\baselineskip}\grande\fontsize{13.5}{17}\selectfont}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{15pt}{5pt}
+\newcommand{\capitulo}[2]{\clearpage\renewcommand{\seccioncorta}{#2}\section{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\chica\fontsize{9}{9}\selectfont K5 MESH}
+\fancyhead[R]{\chica\fontsize{9}{9}\selectfont\color{gris}\leftmark}
+\fancyfoot[C]{\chica\fontsize{9}{9}\selectfont\color{gris}\thepage}
+\renewcommand{\sectionmark}[1]{\markboth{\dosdig{\value{section}} / \seccioncorta}{}}
+
+% ------------------------------------------------------------------ cajas
+\newcommand{\cajak}[3]{%
+  \newtcolorbox{#1}{enhanced, breakable=false, sharp corners, colback=lcd!45!white, colframe=#2, boxrule=1.4pt,
+    left=20mm, right=4mm, top=4mm, bottom=3mm, title={\chica\fontsize{9}{9}\selectfont #3}, coltitle=lcd, colbacktitle=#2,
+    attach boxed title to top left={xshift=18mm,yshift=-2.4mm}, boxed title style={sharp corners, boxrule=0pt},
+    overlay={\node at ([xshift=10mm]frame.west) {\includegraphics[width=10mm]{icono-#1}};}, before skip=10pt, after skip=9pt}}
+\cajak{peligro}{cobre}{\es{PELIGRO}{DANGER}}
+\cajak{aviso}{tinta}{\es{ATENCIÓN}{WARNING}}
+\cajak{nota}{tinta}{\es{NOTA}{NOTE}}
+\cajak{consejo}{tinta}{\es{CONSEJO}{TIP}}
+\newtcolorbox{chuleta}[1]{enhanced, sharp corners, colback=lcd!45!white, colframe=tinta, boxrule=1pt, coltitle=lcd, colbacktitle=tinta,
+  title={\chica\fontsize{9}{9}\selectfont #1}, left=3mm, right=3mm, top=2mm, bottom=2mm, before skip=0pt, after skip=8pt}
+
+% ------------------------------------------------------------------ teclas, textos de pantalla y llamadas
+\newcommand{\tecla}[1]{\tikz[baseline=(b.base)]\node[fill=tinta,text=white,inner xsep=3.5pt,inner ysep=2pt,font=\sffamily\bfseries\footnotesize](b){#1};}
+\newcommand{\arr}{\tecla{▲}}
+\newcommand{\aba}{\tecla{▼}}
+\newcommand{\dice}[1]{{\chica\fontsize{8}{8}\selectfont #1}}
+\newcommand{\web}[1]{{\sffamily\bfseries \es{«#1»}{“#1”}}}
+\newcommand{\boton}[1]{\tikz[baseline=(b.base)]\node[draw=tinta,line width=0.8pt,inner xsep=4pt,inner ysep=2pt,font=\sffamily\bfseries\footnotesize](b){#1};}
+\newcommand{\ham}{\tikz[baseline=(b.base)]\node[fill=cobre,text=white,inner xsep=3pt,inner ysep=2pt,font=\chica\fontsize{8}{8}\selectfont](b){HAM};}
+\NewDocumentCommand{\num}{m}{\tikz[baseline=(c.base)]\node[fill=cobre,text=white,inner sep=0pt,minimum size=4.5mm,font=\sffamily\bfseries\footnotesize](c){#1};}
+\newlist{leyenda}{enumerate}{1}
+\setlist[leyenda]{label=\num{\arabic*}, leftmargin=7.5mm, labelsep=2.5mm, itemsep=3pt, topsep=2pt, parsep=0pt}
+
+% \lcd[ancho]{fichero}{llamadas}: pantalla en pixeles, 128 x 64. Las capturas tienen 3 pixeles de margen
+\newlength{\lcdu}
+\newcommand{\lcd}[3][0.48\linewidth]{%
+  \setlength{\lcdu}{#1}\divide\lcdu by 134\relax
+  \begin{tikzpicture}[x=\lcdu,y=-\lcdu]
+    \node[anchor=north west,inner sep=0] at (-3,-3) {\includegraphics[width=#1]{#2}};
+    \draw[tinta,line width=1.3pt] (-3,-3) rectangle (131,67);
+    #3
+  \end{tikzpicture}}
+\newcommand{\llamada}[5]{% numero, punto (x,y), etiqueta (x,y)
+  \draw[cobre,line width=1pt] (#2,#3) -- (#4,#5);
+  \fill[cobre] ([xshift=-1.3pt,yshift=-1.3pt]#2,#3) rectangle ([xshift=1.3pt,yshift=1.3pt]#2,#3);
+  \node[fill=cobre,text=white,inner sep=0pt,minimum size=4.6mm,font=\sffamily\bfseries\footnotesize] at (#4,#5) {#1};}
+\newenvironment{pantalla}[2]{%
+  \par\noindent\begin{minipage}[t]{0.55\linewidth}\vspace{0pt}\lcd[0.84\linewidth]{#1}{#2}\end{minipage}\hfill
+  \begin{minipage}[t]{0.43\linewidth}\vspace{1mm}\small}{\end{minipage}\par\medskip}
+\newcommand{\pie}[2]{\begin{minipage}[t]{0.47\linewidth}\centering\lcd[0.98\linewidth]{#1}{}\\[2pt]{\small #2}\end{minipage}}
+
+\setlist[itemize]{label={\color{tinta}\rule[0.45ex]{3pt}{3pt}}, itemsep=2pt, topsep=3pt, leftmargin=5mm}
+\setlist[enumerate]{label={\sffamily\bfseries\arabic*.}, itemsep=3pt, topsep=3pt}
+\renewcommand{\arraystretch}{1.3}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{B}[1]{>{\raggedright\arraybackslash\sffamily\bfseries}p{#1}}
+\frenchspacing
+
+
+% ------------------------------------------------------------------ dibujos con texto
+% la portada, como la pantalla de arranque: titulo, version, texto
+\newcommand{\portada}[3]{%
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[tinta] (current page.north west) rectangle (current page.south east);
+  \fill[lcd] ([xshift=11mm,yshift=-11mm]current page.north west) rectangle ([xshift=-11mm,yshift=11mm]current page.south east);
+  \node at ([yshift=-92mm]current page.north) {\includegraphics[width=104mm]{logo}};
+  \node[font=\grande\fontsize{58}{58}\selectfont] at ([yshift=-168mm]current page.north) {K5 MESH};
+  \node[font=\chica\fontsize{17}{17}\selectfont] at ([yshift=-190mm]current page.north) {#1};
+  \draw[tinta,line width=2.2pt,dash pattern=on 2.2pt off 2.2pt] ([xshift=18mm,yshift=56mm]current page.south west) -- ([xshift=-18mm,yshift=56mm]current page.south east);
+  \node[anchor=north west,font=\chica\fontsize{12}{12}\selectfont] at ([xshift=18mm,yshift=50mm]current page.south west) {UV-K5 V1};
+  \node[anchor=north east,font=\chica\fontsize{12}{12}\selectfont] at ([xshift=-18mm,yshift=50mm]current page.south east) {#2};
+  \node[anchor=north,text width=150mm,align=center,font=\sffamily] at ([yshift=36mm]current page.south)
+    {#3};
+\end{tikzpicture}
+\end{titlepage}}
+
+% el teclado; son diez textos, y una orden solo admite nueve
+\newcommand{\kk}[4]{\node[fill=papel,minimum width=11.5mm,minimum height=8mm,inner sep=0pt,align=center,font=\sffamily\bfseries\small,text=tinta] at (#1,#2) {#3\\[-3pt]{\sffamily\mdseries\tiny #4}};}
+\newcommand{\teclado}[9]{\def\txta{#1}\def\txtb{#2}\def\txtc{#3}\def\txtd{#4}\def\txte{#5}\def\txtf{#6}\def\txtg{#7}\def\txth{#8}\def\txti{#9}\tecladofin}
+\newcommand{\tecladofin}[1]{\def\txtj{#1}%
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[tinta] (0,0) rectangle (66,104);
+  \node[inner sep=0] at (33,79) {\includegraphics[width=56mm]{principal}};
+  \fill[gris] (-4,62) rectangle (0,86); \fill[gris] (-4,48) rectangle (0,58); \fill[gris] (-4,35) rectangle (0,45);
+  \kk{10}{53}{M}{\txta}\kk{25}{53}{1}{\,}\kk{40}{53}{2}{abc}\kk{55}{53}{3}{def}
+  \kk{10}{41}{▲}{\,}\kk{25}{41}{4}{ghi}\kk{40}{41}{5}{jkl}\kk{55}{41}{6}{mno}
+  \kk{10}{29}{▼}{\,}\kk{25}{29}{7}{pqrs}\kk{40}{29}{8}{tuv}\kk{55}{29}{9}{wxyz}
+  \kk{10}{17}{EXIT}{\txtb}\kk{25}{17}{*}{\,}\kk{40}{17}{0}{\txtc}\kk{55}{17}{F}{\txtd}
+  \foreach \y/\n/\t in {74/1/{\txte},53/2/{\txtf},40/3/{\txtg}} {
+    \draw[cobre,line width=1pt] (-2,\y) -- (-12,\y); \node[fill=cobre,text=white,minimum size=4.6mm,inner sep=0,font=\sffamily\bfseries\footnotesize] at (-14,\y) {\n};
+    \node[anchor=east,font=\small] at (-17,\y) {\t};}
+  \draw[cobre,line width=1pt] (61,53) -- (76,53); \node[fill=cobre,text=white,minimum size=4.6mm,inner sep=0,font=\sffamily\bfseries\footnotesize] at (78,53) {4};
+  \node[anchor=west,font=\small,align=left] at (81,53) {\txth};
+  \draw[cobre,line width=1pt] (61,17) -- (76,17); \node[fill=cobre,text=white,minimum size=4.6mm,inner sep=0,font=\sffamily\bfseries\footnotesize] at (78,17) {5};
+  \node[anchor=west,font=\small,align=left] at (81,17) {\txti};
+  \node[font=\chica\fontsize{8}{8}\selectfont,text=lcd] at (33,6) {\txtj};
+\end{tikzpicture}
+\end{center}}
+
+\newcommand{\dibujomalla}[5]{%
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \x/\n/\r in {0/#1/CLIENT,50/#2/ROUTER,100/#3/CLIENT} {
+    \fill[tinta] (\x-5,-7) rectangle (\x+5,9); \fill[lcd] (\x-3.6,2) rectangle (\x+3.6,7.6); \fill[tinta] (\x-4,9) rectangle (\x-2.4,17);
+    \foreach \i in {-3,0,3} \foreach \j in {0,-2.4,-4.8} \fill[lcd] (\x+\i-0.9,\j-0.8) rectangle (\x+\i+0.9,\j+0.8);
+    \node[font=\chica\small] at (\x,-12) {\n}; \node[font=\footnotesize,text=gris] at (\x,-17) {\r};}
+  \foreach \a/\b/\t in {9/41/{#4},59/91/{#5}} {
+    \draw[cobre,line width=1.6pt,dash pattern=on 1.6pt off 1.6pt] (\a,4) -- (\b,4); \fill[cobre] (\b,1.6) -- (\b+4,4) -- (\b,6.4) -- cycle; \node[font=\footnotesize] at ({(\a+\b)/2+1},9) {\t};}
+\end{tikzpicture}
+\end{center}}
+
+\newcommand{\dibujopaddle}[8]{%
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,every node/.style={font=\small}]
+  \tikzset{clavija/.pic={\fill[gris!55] (0,-3) rectangle (16,3); \fill[gris!55] (18,-3) rectangle (26,3); \fill[gris!55] (28,-3) -- (34,-3) -- (38,0) -- (34,3) -- (28,3) -- cycle; \fill[tinta] (16,-3) rectangle (18,3); \fill[tinta] (26,-3) rectangle (28,3); \fill[tinta] (-14,-6) rectangle (0,6);
+     \node[font=\tiny\sffamily] at (8,0) {#1}; \node[font=\tiny\sffamily] at (22,0) {#2}; \node[font=\tiny\sffamily] at (32.5,0) {#3};}}
+  \pic at (60,22) {clavija}; \pic at (60,0) {clavija};
+  \node[text=lcd,font=\sffamily\bfseries\footnotesize] at (53,22) {#4}; \node[text=lcd,font=\sffamily\bfseries\footnotesize] at (53,0) {#5};
+  \draw[cobre,line width=1.2pt] (68,25) -- (68,32) -- (12,32); \node[anchor=east] at (11,32) {#6};
+  \draw[cobre,line width=1.2pt] (82,3) -- (82,11) -- (36,11); \draw[cobre,line width=1.2pt] (22,11) -- (12,11); \draw[cobre,line width=1.2pt,fill=papel] (22,8.8) rectangle (36,13.2); \node[font=\footnotesize] at (29,11) {1 kΩ};
+  \node[anchor=east] at (11,11) {#7};
+  \draw[tinta,line width=1.2pt] (68,-3) -- (68,-10) -- (12,-10); \node[anchor=east] at (11,-10) {#8};
+\end{tikzpicture}
+\end{center}}

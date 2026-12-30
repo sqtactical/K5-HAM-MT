@@ -7,6 +7,8 @@
  * Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -36,85 +38,51 @@
 const uint16_t FM_RADIO_MAX_FREQ = 1080; // 108  Mhz
 const uint16_t FM_RADIO_MIN_FREQ = 875;  // 87.5 Mhz
 
-bool              gFmRadioMode;
-uint8_t           gFmRadioCountdown_500ms;
-volatile uint16_t gFmPlayCountdown_10ms;
-volatile int8_t   gFM_ScanState;
-uint16_t          gFM_RestoreCountdown_10ms;
+bool     gFmRadioMode;
+uint8_t  gFmRadioCountdown_500ms;
+uint16_t gFM_RestoreCountdown_10ms;
+
+static void set_mode(bool on)
+{
+	gFmRadioMode              = on;
+	gFM_RestoreCountdown_10ms = 0;
+	gEnableSpeaker            = on;
+	gUpdateStatus             = true;
+}
 
 void FM_TurnOff(void)
 {
-	gFmRadioMode              = false;
-	gFM_ScanState             = FM_SCAN_OFF;
-	gFM_RestoreCountdown_10ms = 0;
-
 	AUDIO_AudioPathOff();
-
-	gEnableSpeaker = false;
-
 	BK1080_Init(0, false);
-
-	gUpdateStatus  = true;
-}
-
-static void Key_EXIT()
-{
-	ACTION_FM();
-	return;
-}
-
-static void Key_UP_DOWN(bool direction)
-{
-	BK1080_TuneNext(direction);
-	gEeprom.FM_FrequencyPlaying = BK1080_GetFrequency();
-	// save
-	gRequestSaveSettings = true;
+	set_mode(false);
 }
 
 void FM_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
-{	
-	uint8_t state = bKeyPressed + 2 * bKeyHeld;
+{
+	if (bKeyPressed || bKeyHeld)
+		return;
 
-	if (state == 0) {
-		switch (Key)
-		{	
-			case KEY_UP:
-				Key_UP_DOWN(true);
-				break;
-			case KEY_DOWN:
-				Key_UP_DOWN(false);
-				break;
-			case KEY_EXIT:
-				Key_EXIT();
-				break;
-			default:
-				gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-				break;
-		}
+	if (Key == KEY_UP || Key == KEY_DOWN)
+	{
+		BK1080_TuneNext(Key == KEY_UP);
+		gEeprom.FM_FrequencyPlaying = BK1080_GetFrequency();
+		gRequestSaveSettings = true;
 	}
+	else if (Key == KEY_EXIT)
+		ACTION_FM();
+	else
+		gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
 }
 
 void FM_Start(void)
 {
-	gFmRadioMode              = true;
-	gFM_ScanState             = FM_SCAN_OFF;
-	gFM_RestoreCountdown_10ms = 0;
-
-	gFmPlayCountdown_10ms = 0;
-	gScheduleFM           = false;
-	gAskToSave            = false;
+	gAskToSave       = false;
+	gDualWatchActive = false;	// let the user see DW is not active
+	set_mode(true);
 
 	BK1080_Init(gEeprom.FM_FrequencyPlaying, true);
-
 	AUDIO_AudioPathOn();
-
 	GUI_SelectNextDisplay(DISPLAY_FM);
-
-	// let the user see DW is not active
-	gDualWatchActive     = false;
-
-	gEnableSpeaker       = true;
-	gUpdateStatus        = true;
 }
 
 #endif

@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -26,6 +28,9 @@
 #include "app/dtmf.h"
 #ifdef ENABLE_FMRADIO
 	#include "app/fm.h"
+#endif
+#ifdef ENABLE_HAM
+	#include "app/ham.h"
 #endif
 #include "app/scanner.h"
 #include "audio.h"
@@ -63,8 +68,8 @@ static void ACTION_FlashLight(void)
 
 void ACTION_Power(void)
 {
-	if (++gTxVfo->OUTPUT_POWER > OUTPUT_POWER_HIGH)
-		gTxVfo->OUTPUT_POWER = OUTPUT_POWER_LOW;
+	if (++gTxVfo->OUTPUT_POWER >= OUTPUT_POWER_COUNT)
+		gTxVfo->OUTPUT_POWER = OUTPUT_POWER_125MW;
 
 	gRequestSaveChannel = 1;
 
@@ -248,6 +253,7 @@ void ACTION_Scan(bool bRestart)
 	}
 #endif
 
+#ifdef ENABLE_SPECTRUM
 void ACTION_RunSpectrum(void)
 {
 	#ifdef ENABLE_SPECTRUM_CHANNEL_SCAN
@@ -261,10 +267,11 @@ void ACTION_RunSpectrum(void)
 			// otherwise enter spectrum in frequency mode
 			APP_RunSpectrum(IS_MR_CHANNEL(gTxVfo->CHANNEL_SAVE));
 		}
-	#elif
+	#else
 		APP_RunSpectrum();
 	#endif
 }
+#endif
 
 void ACTION_SwitchDemodul(void)
 {
@@ -428,9 +435,19 @@ void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 			gTxVfo->CHANNEL_BANDWIDTH =
 				ACTION_NextBandwidth(gTxVfo->CHANNEL_BANDWIDTH, gTxVfo->Modulation != MODULATION_AM);
 			break;
+#ifdef ENABLE_SPECTRUM
 		case ACTION_OPT_SPECTRUM:
 			ACTION_RunSpectrum();
 			break;
+#endif
+#ifdef ENABLE_HAM
+		case ACTION_OPT_SPECTRUM:
+			HAM_Scope();
+			break;
+		case ACTION_OPT_CW:
+			HAM_CwToggle();
+			break;
+#endif
 #ifdef ENABLE_BLMIN_TMP_OFF
 		case ACTION_OPT_BLMIN_TMP_OFF:
 			ACTION_BlminTmpOff();

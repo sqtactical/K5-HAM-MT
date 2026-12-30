@@ -1,0 +1,11 @@
+* text=auto
+*.bin binary
+*.ttf binary
+*.pdf binary
+*.png binary
+*.exe binary
+*.res binary
+*.fon binary
+# para que GitHub muestre el proyecto como C
+web/*.html linguist-detectable=false
+*.tex linguist-documentation

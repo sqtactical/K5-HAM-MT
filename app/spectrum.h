@@ -1,6 +1,8 @@
 /* Copyright 2023 fagci
  * https://github.com/fagci
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -166,7 +168,7 @@ typedef struct PeakInfo {
 } PeakInfo;
 #ifdef ENABLE_SPECTRUM_CHANNEL_SCAN
 void APP_RunSpectrum(Mode mode);
-#elif
+#else
 void APP_RunSpectrum(void);
 #endif
 

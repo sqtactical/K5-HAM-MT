@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -88,6 +90,9 @@ void BOARD_GPIO_Init(void)
 		| GPIO_DIR_13_BITS_OUTPUT
 		;
 	GPIOA->DIR &= ~(0
+#ifdef ENABLE_HAM
+		| GPIO_DIR_7_MASK // palanca de rayas
+#endif
 		// Key pad
 		| GPIO_DIR_3_MASK // INPUT
 		// Key pad
@@ -241,6 +246,10 @@ void BOARD_PORTCON_Init(void)
 	// PORT A pin configuration
 
 	PORTCON_PORTA_IE |= 0
+#ifdef ENABLE_HAM
+		// UART1 TX: tambien es la palanca de rayas (app/ham.c)
+		| PORTCON_PORTA_IE_A7_BITS_ENABLE
+#endif
 		// Keypad
 		| PORTCON_PORTA_IE_A3_BITS_ENABLE
 		// Keypad
@@ -265,6 +274,10 @@ void BOARD_PORTCON_Init(void)
 		);
 
 	PORTCON_PORTA_PU |= 0
+#ifdef ENABLE_HAM
+		// UART1 TX: tambien es la palanca de rayas (app/ham.c)
+		| PORTCON_PORTA_PU_A7_BITS_ENABLE
+#endif
 		// Keypad
 		| PORTCON_PORTA_PU_A3_BITS_ENABLE
 		// Keypad
@@ -471,7 +484,7 @@ void BOARD_PORTCON_Init(void)
 
 void BOARD_ADC_Init(void)
 {
-	ADC_Config_t Config;
+	ADC_Config_t Config = {0};
 
 	Config.CLK_SEL            = SYSCON_CLK_SEL_W_SARADC_SMPL_VALUE_DIV2;
 	Config.CH_SEL             = ADC_CH4 | ADC_CH9;
@@ -605,11 +618,15 @@ void BOARD_EEPROM_Init(void)
 	#ifdef ENABLE_ALARM
 		gEeprom.ALARM_MODE                 = (Data[0] <  2) ? Data[0] : true;
 	#endif
-	gEeprom.ROGER                          = (Data[1] <  3) ? Data[1] : ROGER_MODE_OFF;
+	gEeprom.ROGER                          = (Data[1] < ROGER_MODE_COUNT) ? Data[1] : ROGER_MODE_OFF;
 	// Data[2] empty slot
 	gEeprom.TX_VFO                         = (Data[3] <  2) ? Data[3] : 0;
 	gEeprom.BATTERY_TYPE                   = (Data[4] < BATTERY_TYPE_UNKNOWN) ? Data[4] : BATTERY_TYPE_1600_MAH;
 	gEeprom.SQL_TONE                       = (Data[5] <  ARRAY_SIZE(CTCSS_Options)) ? Data[5] : 50;
+#ifdef ENABLE_HAM
+	gEeprom.CW_MODE                        = (Data[6] < CW_MODE_COUNT) ? Data[6] : CW_MODE_OFF;
+	gEeprom.CW_WPM                         = (Data[7] >= CW_WPM_MIN && Data[7] <= CW_WPM_MAX) ? Data[7] : CW_WPM_DEFAULT;
+#endif
 	// 0ED0..0ED7
 	EEPROM_ReadBuffer(0x0ED0, Data, 8);
 	gEeprom.DTMF_SIDE_TONE               = (Data[0] <   2) ? Data[0] : true;

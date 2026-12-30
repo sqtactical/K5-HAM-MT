@@ -7,6 +7,8 @@
  * Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -32,22 +34,12 @@
 
 void UI_DisplayFM(void)
 {
-	char         String[16];
+	char String[8];
 
 	memset(gFrameBuffer, 0, sizeof(gFrameBuffer));
-
-	memset(String, 0, sizeof(String));
-	strcpy(String, "FM");
-	UI_PrintString(String, 0, 127, 0, 12);
-
-	memset(String, 0, sizeof(String));
-
-	UI_PrintString(String, 0, 127, 2, 10);
-
-	memset(String, 0, sizeof(String));
-
-	sprintf(String, "%3d.%d", gEeprom.FM_FrequencyPlaying / 10, gEeprom.FM_FrequencyPlaying % 10);
-	UI_DisplayFrequency(String, 32, 4, true);			
+	UI_PrintString("FM", 0, 127, 0, 12);
+	sprintf(String, "%3u.%u", gEeprom.FM_FrequencyPlaying / 10u, gEeprom.FM_FrequencyPlaying % 10u);
+	UI_DisplayFrequency(String, 32, 4, true);
 
 	ST7565_BlitFullScreen();
 }

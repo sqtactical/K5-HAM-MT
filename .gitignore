@@ -4,4 +4,5 @@ firmware
 /firmware.packed.bin
 /firmware.bin
 /compiled-firmware
+/build
 /.vscode/*

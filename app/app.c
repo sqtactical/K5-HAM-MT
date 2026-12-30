@@ -4,6 +4,8 @@
  * Modified work Copyright 2024 kamilsss655
  * https://github.com/kamilsss655
  *
+ * Modified 2026 for K5 MESH by sqtactical
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -30,6 +32,9 @@
 	#include "app/fm.h"
 #endif
 #include "app/generic.h"
+#ifdef ENABLE_HAM
+	#include "app/ham.h"
+#endif
 #include "app/main.h"
 #include "app/menu.h"
 #include "app/scanner.h"
@@ -65,6 +70,9 @@
 #include "ui/status.h"
 #include "ui/ui.h"
 #include "driver/systick.h"
+#ifdef ENABLE_MESH
+	#include "app/mesh_app.h"
+#endif
 #ifdef ENABLE_MESSENGER
 	#include "app/messenger.h"
 #endif
@@ -727,6 +735,11 @@ static void CheckRadioInterrupts(void)
 			}
 		#endif
 
+		#ifdef ENABLE_MESH
+			if (MESHAPP_IsActive())
+				MESHAPP_HandleInterrupt(interrupt_status_bits);
+		#endif
+
 		#ifdef ENABLE_MESSENGER
 			MSG_StorePacket(interrupt_status_bits);
 		#endif
@@ -846,6 +859,15 @@ void APP_Update(void)
 
 	if (gReducedService)
 		return;
+
+#ifdef ENABLE_MESH
+	// en la malla no hay voz, ni doble escucha, ni ahorro de energia
+	if (MESHAPP_IsActive()) {
+		if (MESHAPP_Urgent())
+			CheckRadioInterrupts();
+		return;
+	}
+#endif
 
 	if (gCurrentFunction != FUNCTION_TRANSMIT)
 		HandleFunction();
@@ -1033,6 +1055,11 @@ static void CheckKeys(void)
 		return;
 
 
+#ifdef ENABLE_HAM
+	if (HAM_CwPoll())
+		return;
+#endif
+
 // -------------------- PTT ------------------------
 	if (gPttIsPressed)
 	{
@@ -1151,6 +1178,11 @@ void APP_TimeSlice10ms(void)
 	if (gCurrentFunction != FUNCTION_POWER_SAVE || !gRxIdleMode)
 		CheckRadioInterrupts();
 
+	#ifdef ENABLE_MESH
+		if (MESHAPP_IsActive())
+			MESHAPP_TimeSlice10ms();
+	#endif
+
 	if (gCurrentFunction == FUNCTION_TRANSMIT)
 	{	// transmitting
 		#ifdef ENABLE_AUDIO_BAR
@@ -1159,7 +1191,11 @@ void APP_TimeSlice10ms(void)
 		#endif
 	}
 
-	if (gUpdateDisplay)
+	if (gUpdateDisplay
+	#ifdef ENABLE_MESH
+		&& !MESHAPP_Urgent()
+	#endif
+	)
 	{
 		gUpdateDisplay = false;
 		GUI_DisplayScreen();
@@ -1246,7 +1282,6 @@ void APP_TimeSlice10ms(void)
 		if (--gFM_RestoreCountdown_10ms == 0)
 		{	// switch back to FM radio mode
 			FM_Start();
-			GUI_SelectNextDisplay(DISPLAY_FM);
 		}
 	}
 #endif
@@ -1533,7 +1568,6 @@ void APP_TimeSlice500ms(void)
 				gFmRadioMode)
 			{	// switch back to FM radio mode
 				FM_Start();
-				GUI_SelectNextDisplay(DISPLAY_FM);
 			}
 #endif				
 		}
@@ -1830,7 +1864,7 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
 						BK4819_ExitDTMF_TX(false);
 
-						if (gCurrentVfo->SCRAMBLING_TYPE == 0 || !gSetting_ScrambleEnable)
+						if (gCurrentVfo->SCRAMBLING_TYPE == 0 || !SCRAMBLER_ALLOWED)
 							BK4819_DisableScramble();
 						else
 							BK4819_EnableScramble(gCurrentVfo->SCRAMBLING_TYPE - 1);
@@ -1890,6 +1924,12 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 					MENU_ProcessKeys(Key, bKeyPressed, bKeyHeld);
 					break;
 				
+				#ifdef ENABLE_MESH
+					case DISPLAY_MESH:
+						MESHAPP_ProcessKeys(Key, bKeyPressed, bKeyHeld);
+						break;
+				#endif
+
 				#ifdef ENABLE_MESSENGER
 					case DISPLAY_MSG:
 						MSG_ProcessKeys(Key, bKeyPressed, bKeyHeld);

@@ -1,3 +1,4 @@
+# Modified 2026 for K5 MESH by sqtactical
 
 # compile options (see README.md for descriptions)
 # 0 = disable
@@ -15,15 +16,15 @@ ENABLE_AIRCOPY                := 0
 ENABLE_FMRADIO                := 1
 ENABLE_NOAA                   := 0
 ENABLE_VOICE                  := 0
-ENABLE_VOX                    := 1
+ENABLE_VOX                    := 0
 ENABLE_ALARM                  := 0
 ENABLE_TX1750                 := 0
-ENABLE_PWRON_PASSWORD         := 1
+ENABLE_PWRON_PASSWORD         := 0
 ENABLE_DTMF_CALLING           := 0
 
 # ---- CUSTOM MODS ----
 ENABLE_BIG_FREQ                         := 1
-ENABLE_SMALL_BOLD                       := 1
+ENABLE_SMALL_BOLD                       := 0
 ENABLE_KEEP_MEM_NAME                    := 1
 ENABLE_WIDE_RX                          := 1
 ENABLE_TX_WHEN_AM                       := 0
@@ -34,22 +35,27 @@ ENABLE_NO_CODE_SCAN_TIMEOUT             := 1
 ENABLE_SQUELCH_MORE_SENSITIVE           := 0
 ENABLE_FASTER_CHANNEL_SCAN              := 1
 ENABLE_RSSI_BAR                         := 1
-ENABLE_AUDIO_BAR                        := 1
+ENABLE_AUDIO_BAR                        := 0
 ENABLE_COPY_CHAN_TO_VFO                 := 1
-ENABLE_SPECTRUM                         := 1
-ENABLE_REDUCE_LOW_POWER                 := 1
+ENABLE_SPECTRUM                         := 0
 ENABLE_BYP_RAW_DEMODULATORS             := 0
 ENABLE_BLMIN_TMP_OFF                    := 0
 ENABLE_SCAN_RANGES                      := 1
-ENABLE_SPECTRUM_COPY_VFO                := 1
-ENABLE_SPECTRUM_SHOW_CHANNEL_NAME       := 1
-ENABLE_SPECTRUM_CHANNEL_SCAN            := 1
-ENABLE_MESSENGER                        := 1
-ENABLE_MESSENGER_DELIVERY_NOTIFICATION  := 1
-ENABLE_MESSENGER_FSK_MUTE               := 1
-ENABLE_MESSENGER_NOTIFICATION           := 1
+ENABLE_SPECTRUM_COPY_VFO                := 0
+ENABLE_SPECTRUM_SHOW_CHANNEL_NAME       := 0
+ENABLE_SPECTRUM_CHANNEL_SCAN            := 0
+ENABLE_MESSENGER                        := 0
+ENABLE_MESSENGER_DELIVERY_NOTIFICATION  := 0
+ENABLE_MESSENGER_FSK_MUTE               := 0
+ENABLE_MESSENGER_NOTIFICATION           := 0
 ENABLE_MESSENGER_UART                   := 0
-ENABLE_ENCRYPTION                       := 1
+ENABLE_ENCRYPTION                       := 0
+# malla de texto; sustituye a ENABLE_MESSENGER y necesita ENABLE_DTMF_CALLING := 0
+ENABLE_MESH                             := 1
+# version para radioaficionados: sin ningun cifrado, con indicativo, telegrafia y analizador
+ENABLE_HAM                              := 0
+# textos de la mensajeria en ingles
+ENABLE_ENGLISH                          := 0
 
 #############################################################
 
@@ -162,6 +168,17 @@ ifeq ($(ENABLE_MESSENGER),1)
 	OBJS += app/messenger.o
 	OBJS += ui/messenger.o
 endif
+ifeq ($(ENABLE_MESH),1)
+	OBJS += mesh/fec.o
+	OBJS += mesh/mesh.o
+	OBJS += app/mesh_app.o
+	OBJS += ui/mesh.o
+endif
+ifeq ($(ENABLE_HAM),1)
+	OBJS += app/ham.o
+else
+	OBJS += mesh/aes256.o
+endif
 ifeq ($(ENABLE_ENCRYPTION),1)
 	OBJS += external/chacha/chacha.o
 	OBJS += helper/crypto.o
@@ -206,7 +223,10 @@ endif
 OBJCOPY = arm-none-eabi-objcopy
 SIZE = arm-none-eabi-size
 
-AUTHOR_STRING := NUNU
+AUTHOR_STRING := K5-MESH
+ifeq ($(ENABLE_HAM),1)
+	AUTHOR_STRING := K5-HAM
+endif
 # the user might not have/want git installed
 # can set own version string here (max 7 chars)
 ifneq (, $(shell $(WHERE) git))
@@ -226,7 +246,7 @@ endif
 CFLAGS =
 ifeq ($(ENABLE_CLANG),0)
 	# Highest optimization settings (possible breaking changes):
-	CFLAGS += -Oz -Wall -Werror -mcpu=cortex-m0 -fno-delete-null-pointer-checks -std=c11 -MMD
+	CFLAGS += -Oz -fno-move-loop-invariants -fno-tree-dominator-opts -Wall -Werror -mcpu=cortex-m0 -fno-delete-null-pointer-checks -std=c11 -MMD
 	# Standard settings:
 	#CFLAGS += -Os -Wall -Werror -mcpu=cortex-m0 -fno-builtin -fshort-enums -fno-delete-null-pointer-checks -std=c11 -MMD
 	#CFLAGS += -Os -Wall -Werror -mcpu=cortex-m0 -fno-builtin -fshort-enums -fno-delete-null-pointer-checks -std=c99 -MMD
@@ -341,9 +361,6 @@ endif
 ifeq ($(ENABLE_BAND_SCOPE),1)
 	CFLAGS += -DENABLE_BAND_SCOPE
 endif
-ifeq ($(ENABLE_REDUCE_LOW_POWER),1)
-	CFLAGS  += -DENABLE_REDUCE_LOW_POWER
-endif
 ifeq ($(ENABLE_BYP_RAW_DEMODULATORS),1)
 	CFLAGS  += -DENABLE_BYP_RAW_DEMODULATORS
 endif
@@ -379,6 +396,15 @@ ifeq ($(ENABLE_MESSENGER_NOTIFICATION),1)
 endif
 ifeq ($(ENABLE_MESSENGER_UART),1)
 	CFLAGS  += -DENABLE_MESSENGER_UART
+endif
+ifeq ($(ENABLE_MESH),1)
+	CFLAGS  += -DENABLE_MESH
+endif
+ifeq ($(ENABLE_ENGLISH),1)
+	CFLAGS  += -DENABLE_ENGLISH
+endif
+ifeq ($(ENABLE_HAM),1)
+	CFLAGS  += -DENABLE_HAM
 endif
 ifeq ($(ENABLE_ENCRYPTION),1)
 	CFLAGS  += -DENABLE_ENCRYPTION
