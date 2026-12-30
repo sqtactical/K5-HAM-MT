@@ -50,7 +50,7 @@ const char *const gMeshKeys[10] = {
 static const char *const role_names[]  = { "CLIENT", "CLIENT_MUTE", "ROUTER" };
 static const char *const hop_names[]   = { "1", "2", "3", "4", "5", "6", "7" };
 static const char *const power_names[] = { "VFO", "EL 125mW", "UL 250mW", "VL 500mW", "L 1W", "M 2.5W", "H 5W" };
-static const char *const modem_names[] = { "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800" };
+static const char *const modem_names[] = { "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800", "FFSK 600" };
 
 #ifdef ENABLE_HAM
 	#define NAME_LABEL L("Indicativo", "Callsign")
@@ -85,7 +85,8 @@ static const struct { uint16_t bps, reg72, reg58; } modems[MESH_MODEM_COUNT] = {
 	{ 1200, 12389, REG58(1, 7, 1) },    // FFSK 1200/1800
 	{ 2400, 24778, REG58(3, 4, 4) },    // FFSK 1200/2400
 	{ 2400, 24778, REG58(0, 0, 4) },    // FSK directa
-	{ 4800, 49557, REG58(0, 0, 4) }     // por encima de lo que documenta el fabricante
+	{ 4800, 49557, REG58(0, 0, 4) },    // por encima de lo que documenta el fabricante
+	{  600,  6195, REG58(1, 7, 1) }     // en prueba: el modo 1200/1800 a la mitad, con tonos 600/900
 };
 
 static uint8_t  rx_buf[AIR_MAX];
@@ -242,7 +243,9 @@ static void configure_fsk(bool rx, uint8_t bytes)
 	BK4819_WriteRegister(BK4819_REG_5D, (bytes - 1u) << 8);
 
 	// preambulo de 16 bytes al transmitir, sync de 4 bytes
-	const uint16_t reg59 = ((rx ? 0u : 15u) << 4) | (1u << 3);
+	// A 300 baudios, el mezclador de bits del chip (<13>): sin el, un tramo largo de bits iguales
+	// deja la portadora quieta tanto tiempo que el receptor pierde la referencia
+	const uint16_t reg59 = ((gMeshSettings.modem == MESH_MODEM_FSK300) << 13) | ((rx ? 0u : 15u) << 4) | (1u << 3);
 	BK4819_WriteRegister(BK4819_REG_59, (3u << 14) | reg59);        // vaciar los FIFO
 	BK4819_WriteRegister(BK4819_REG_59, reg59);
 	BK4819_WriteRegister(BK4819_REG_02, 0);

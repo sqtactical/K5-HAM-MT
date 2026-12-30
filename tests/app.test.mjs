@@ -61,10 +61,10 @@ test("tramas de todos los tamanos, cortadas y ruido: el receptor siempre se recu
   assert.equal(b.messages.length, 12, "conserva los ultimos 12");
 });
 
-for (const [modem, reg72, reg58] of [[0, 3097, 0x0301], [1, 4646, 0x0301], [2, 7227, 0x0301], [3, 12389, 0x3f03], [4, 24778, 0x7309], [5, 24778, 0x0309], [6, 49557, 0x0309]])
+for (const [modem, reg72, reg58] of [[0, 3097, 0x0301], [1, 4646, 0x0301], [2, 7227, 0x0301], [3, 12389, 0x3f03], [4, 24778, 0x7309], [5, 24778, 0x0309], [6, 49557, 0x0309], [7, 6195, 0x3f03]])
   test(`modem ${modem}: registros, y mezcla de radios con y sin FEC`, () => {
     const a = new Radio(undefined, 3, { modem, fec: true }), b = new Radio(undefined, 9, { modem, fec: false }); a.enter(); b.enter();
-    assert.equal(a.reg[0x72], reg72); assert.equal(a.reg[0x58], reg58); a.run(8, [b]);
+    assert.equal(a.reg[0x72], reg72); assert.equal(a.reg[0x58], reg58); assert.equal(a.reg[0x59] >> 13 & 1, modem === 0 ? 1 : 0, "mezclador de bits"); a.run(8, [b]);
     for (const [x, y] of [[a, b], [b, a]]) { x.key(K.MENU); x.type("prueba"); x.pause(); x.key(K.MENU); x.run(12, [y]); assert.equal(y.messages.at(-1).text, "prueba"); assert.equal(x.messages.at(-1).status, 2); }
   });
 
@@ -92,7 +92,7 @@ test("ajustes: listas desplegables, nombre, y todo se guarda", () => {
   go(r, 2); r.key(K.MENU); go(r, 3); r.key(K.MENU); assert.equal(r.eeprom[0x1c13], 3, "500 mW");
   go(r, 1); r.key(K.MENU); r.draw("5b. Lista de modems"); assert.equal(r.eeprom[0x1c12], 3); go(r, 3); assert.equal(r.eeprom[0x1c12], 3, "sin M no cambia");
   r.key(K.EXIT); assert.equal(r.eeprom[0x1c12], 3); assert.equal(r.reg[0x72], 12389);
-  for (const [n, m, reg] of [[3, 6, 49557], [1, 0, 3097], [6, 6, 49557], [4, 3, 12389]]) { r.key(K.MENU); go(r, n); r.key(K.MENU); assert.equal(r.eeprom[0x1c12], m); assert.equal(r.reg[0x72], reg); assert.ok(r.listening); }
+  for (const [n, m, reg] of [[4, 7, 6195], [1, 0, 3097], [6, 6, 49557], [5, 3, 12389]]) { r.key(K.MENU); go(r, n); r.key(K.MENU); assert.equal(r.eeprom[0x1c12], m); assert.equal(r.reg[0x72], reg); assert.ok(r.listening); }
   go(r, 1); r.key(K.MENU); assert.equal(r.eeprom[0x1c03] & 4, 0, "FEC apagada");
   go(r, 1); r.key(K.MENU); r.key(K.F, true); r.type("ana"); r.pause(); r.key(K.MENU); assert.equal(r.eeprom.toString("latin1", 0x1c08, 0x1c10), "ana\0\0\0\0\0");
   go(r, 1); r.key(K.MENU); go(r, 2); r.key(K.MENU); assert.equal(r.eeprom[0x1c10], 2, "ROUTER");

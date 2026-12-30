@@ -19,7 +19,8 @@ enum { MESH_FLAG_AUTOSTART = 1, MESH_FLAG_BEEP = 2, MESH_FLAG_FEC = 4 };
 
 typedef enum {
 	MESH_MODEM_FSK300, MESH_MODEM_FSK450, MESH_MODEM_FSK700, MESH_MODEM_FFSK1200,
-	MESH_MODEM_FFSK2400, MESH_MODEM_FSK2400, MESH_MODEM_FSK4800, MESH_MODEM_COUNT
+	MESH_MODEM_FFSK2400, MESH_MODEM_FSK2400, MESH_MODEM_FSK4800, MESH_MODEM_FFSK600,
+	MESH_MODEM_COUNT
 } MeshModem;
 
 typedef struct {
@@ -38,7 +39,7 @@ typedef struct {
 	uint8_t  padding[3];
 } MeshSettings;             // 32 bytes
 
-enum { MESHAPP_MESSAGES = 12, MESHAPP_ROWS_CH = 31 };
+enum { MESHAPP_MESSAGES = 12 };
 
 typedef struct {
 	uint32_t id;            // del paquete, solo en los enviados

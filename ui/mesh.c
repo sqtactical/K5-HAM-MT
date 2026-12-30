@@ -14,7 +14,8 @@
 #include "ui/lang.h"
 #include "ui/mesh.h"
 
-enum { ROW_H = 7, COLS = MESHAPP_ROWS_CH, TOP = 9 };
+enum { ROW_H = 7, TOP = 9 };
+enum { COLS = 18, CHAT_H = 9 };                 // letra grande: mensajes y editor
 
 static const char status_marks[] = " .+!";      // por MeshStatus
 
@@ -24,27 +25,36 @@ static void put_pixel(int x, int y, bool on)
 		UI_DrawPixelBuffer(gFrameBuffer, x, y, on);
 }
 
-static void put_char(int x, int y, uint8_t c, bool on)
+static void put_glyph(int x, int y, uint8_t c, bool big)
 {
 	const bool tilde = (c == 0xF1 || c == 0xD1);
 	if (tilde)
 		c = (c == 0xF1) ? 'n' : 'N';
 	if (c < ' ' || c > '~')
 		c = '?';                       // el texto llega de fuera: nunca salirse de la fuente
-	for (unsigned int i = 0; i < 3; i++) {
-		uint8_t bits = gFont3x5[c - ' '][i];
+	if (c == ' ')
+		return;
+	const uint8_t *glyph = big ? gFontSmall[c - ' ' - 1] : gFont3x5[c - ' '];
+	const unsigned int width = big ? 6 : 3;
+	for (unsigned int i = 0; i < width; i++) {
+		uint8_t bits = glyph[i];
 		for (unsigned int j = 0; bits; j++, bits >>= 1)
 			if (bits & 1)
-				put_pixel(x + i, y + j, on);
-		if (tilde)
-			put_pixel(x + i, y - (c == 'N'), on);
+				put_pixel(x + i, y + j, true);
+		if (tilde && (!big || (i > 0 && i < 5)))
+			put_pixel(x + i, y - (c == 'N'), true);
 	}
+}
+
+static void put_char(int x, int y, uint8_t c)
+{
+	put_glyph(x, y, c, false);
 }
 
 static void put_text(int x, int y, const char *s)
 {
 	for (; *s; s++, x += 4)
-		put_char(x, y, *s, true);
+		put_char(x, y, *s);
 }
 
 static void put_right(int y, const char *s)
@@ -92,7 +102,7 @@ static void draw_chat(void)
 	}
 
 	// de abajo arriba, empezando por el mensaje mas reciente que toque
-	int     y    = TOP + 5 * ROW_H;
+	int     y    = TOP + 4 * CHAT_H;
 	uint8_t skip = gMeshUi.scroll;
 	bool    any  = false;
 	for (int i = gMeshMessageCount - 1; i >= 0 && y > TOP; i--) {
@@ -118,11 +128,11 @@ static void draw_chat(void)
 
 		const unsigned int len  = strlen(line);
 		const unsigned int rows = (len + COLS - 1) / COLS;
-		y -= rows * ROW_H;
+		y -= rows * CHAT_H;
 		for (unsigned int k = 0; k < len; k++) {
-			const int yy = y + (int)(k / COLS) * ROW_H;
+			const int yy = y + (int)(k / COLS) * CHAT_H;
 			if (yy >= TOP)
-				put_char(1 + (k % COLS) * 4, yy, line[k], true);
+				put_glyph(1 + (k % COLS) * 7, yy, line[k], true);
 		}
 	}
 	if (!any)
@@ -146,8 +156,8 @@ static void draw_popup(void)
 	UI_DrawRectangleBuffer(gFrameBuffer, x0, 24, x0 + w - 1, 46, true);
 
 	// la tecla pulsada, a la izquierda
-	put_char(x0 + 4, 32, '0' + key, true);
-	put_char(x0 + 8, 32, ':', true);
+	put_char(x0 + 4, 32, '0' + key);
+	put_char(x0 + 8, 32, ':');
 
 	for (unsigned int i = 0; i < n; i++) {
 		const int x = x0 + 14 + i * 11;
@@ -209,17 +219,25 @@ static void draw_editor(void)
 		put_text(1, TOP, s);
 	}
 
-	for (unsigned int i = 0; i <= len; i++) {
-		const int x = 1 + (i % COLS) * 4;
-		const int y = 17 + (int)(i / COLS) * 8;
+	// con el cuadro de letras abierto solo cabe una linea: la que se esta escribiendo
+	const bool popup = gMeshUi.key != 0xFF;
+	unsigned int first = 0, last = len;
+	if (popup && gMeshUi.pos) {
+		first = (gMeshUi.pos - 1) / COLS * COLS;
+		if (last > first + COLS - 1)
+			last = first + COLS - 1;
+	}
+	for (unsigned int i = first; i <= last; i++) {
+		const int x = 1 + (i % COLS) * 7;
+		const int y = 15 + (int)((i - first) / COLS) * 10;
 		if (i < len)
-			put_char(x, y, gMeshUi.text[i], true);
+			put_glyph(x, y, gMeshUi.text[i], true);
 		if (i == gMeshUi.pos)
-			for (unsigned int k = 0; k < 3; k++)
-				put_pixel(x + k, y + 6, true);
+			for (unsigned int k = 0; k < 6; k++)
+				put_pixel(x + k, y + 8, true);
 	}
 
-	if (gMeshUi.key != 0xFF)
+	if (popup)
 		draw_popup();
 	put_text(1, 49, edit == MESH_ED_TEXT ? L("M:enviar *larga:letras", "M:send *long:letters") : edit == MESH_ED_FREQ ? L("M:guardar *:punto vacio:VFO", "M:save *:dot empty:VFO")
 		: edit == MESH_ED_CH_KEY ? L("M:guardar  vacia:sin cifrar", "M:save  empty:not encrypted") : L("M:guardar *larga:letras", "M:save *long:letters"));
@@ -251,7 +269,7 @@ static void draw_nodes(void)
 			const unsigned int minutes = (gMeshTicks - n->last_seen) / 6000;
 			MESHAPP_NodeName(n->id, name);
 			put_text(6, y, name);
-			put_char(52, y, role[n->role], true);
+			put_char(52, y, role[n->role]);
 			if (n->hops)
 				sprintf(s, L("%u saltos", "%u hops"), n->hops);
 			else
@@ -261,7 +279,7 @@ static void draw_nodes(void)
 			put_right(y, s);
 		}
 		if (i == gMeshUi.cursor)
-			put_char(1, y, '>', true);
+			put_char(1, y, '>');
 	}
 	hline(45);
 	put_text(1, 49, L("M:escribirle  EXIT:volver", "M:write to  EXIT:back"));
@@ -276,7 +294,7 @@ static void list_row(uint8_t i, const char *label, const char *value)
 	put_text(6, TOP - 1 + row * 6, label);
 	put_right(TOP - 1 + row * 6, value);
 	if (i == gMeshUi.cursor)
-		put_char(1, TOP - 1 + row * 6, '>', true);
+		put_char(1, TOP - 1 + row * 6, '>');
 }
 
 static void draw_dropdown(const MeshMenuItem *item)
