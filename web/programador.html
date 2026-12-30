@@ -72,7 +72,7 @@ input:invalid, input.bad { border-color:var(--bad); outline-color:var(--bad); }
         <label class="f"><span id="m-name-l" style="font:inherit;color:inherit">Nombre (máx. 8)</span><input id="m-name" maxlength="8"></label>
         <label class="f">Rol<select id="m-role"><option value="0">CLIENT</option><option value="1">CLIENT_MUTE</option><option value="2">ROUTER</option></select></label>
         <label class="f">Saltos<select id="m-hops"></select></label>
-        <label class="f">Módem<select id="m-modem"><option value="7">FSK 150 (en prueba, muy lento)</option><option value="0">FSK 300 (lento)</option><option value="1">FSK 450 (más alcance)</option><option value="2">FSK 700</option><option value="3">FFSK 1200 (equilibrado)</option><option value="4">FFSK 2400 (rápido)</option><option value="5">FSK 2400 (rápido)</option><option value="6">FSK 4800 (experimental)</option><option value="8">FSK 6300 (en prueba)</option></select></label>
+        <label class="f">Módem<select id="m-modem"><option value="255">FSK 150 (en prueba, muy lento)</option><option value="0">FSK 300 (lento)</option><option value="1">FSK 450 (más alcance)</option><option value="2">FSK 700</option><option value="3">FFSK 1200 (equilibrado)</option><option value="4">FFSK 2400 (rápido)</option><option value="5">FSK 2400 (rápido)</option><option value="6">FSK 4800 (experimental)</option><option value="7">FSK 6300 (en prueba)</option></select></label>
         <label class="f">Frecuencia en MHz (vacío: la del VFO)<input id="m-freq" inputmode="decimal" placeholder="433.50000"></label>
         <label class="f">Potencia<select id="m-power"><option value="0">La del VFO</option><option value="1">EL · 125 mW</option><option value="2">UL · 250 mW</option><option value="3">VL · 500 mW</option><option value="4">L · 1 W</option><option value="5">M · 2,5 W</option><option value="6">H · 5 W</option></select></label>
         <label class="c"><input type="checkbox" id="m-fec">Corrección de errores (FEC)</label>
@@ -867,7 +867,7 @@ $("share-file").onchange = async (ev) => {
     if (j.tipo !== "uvk5-mesh" || j.version !== 1 || j.canales?.length !== 7) throw 0;
     const ch = j.canales.map((c) => { const key = c.cifrado ? UVK5.fromB64(String(c.clave)) : new Uint8Array(32); if (!key) throw 0; return { name: UVK5.cleanText(String(c.nombre), 12), on: !!c.activo, enc: !!c.cifrado, phrase: !!c.cifrado && !!c.frase, key }; });
     const n = (x, a, b) => { if (!Number.isInteger(x) || x < a || x > b) throw 0; return x; };
-    const freq = n(j.frecuencia, 0, 130000000), modem = n(j.modem, 0, 8), hops = n(j.saltos, 1, 7);
+    const freq = n(j.frecuencia, 0, 130000000), modem = j.modem === 255 ? 255 : n(j.modem, 0, 7), hops = n(j.saltos, 1, 7);
     readMeshForm(); Object.assign(mesh, { freq, modem, hops, fec: j.fec !== false, channels: ch }); drawMesh(); say("Canales importados. Pulsa «Escribir en la radio» para aplicarlos.");
   } catch { say("Ese archivo no es una exportación de canales válida.", "bad"); }
 };

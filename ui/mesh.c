@@ -324,7 +324,7 @@ static void draw_settings(void)
 		const MeshMenuItem *item = &gMeshMenu[i];
 		const char *p = v;
 		if (item->options)
-			p = item->options[((const uint8_t *)s)[item->arg] - (i == MESH_SET_HOPS)];
+			p = item->options[(uint8_t)(((const uint8_t *)s)[item->arg] - item->base)];
 		else if (item->arg)
 			p = (s->flags & item->arg) ? L("SI", "YES") : "NO";
 		else if (i == MESH_SET_NAME)

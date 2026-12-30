@@ -19,9 +19,12 @@ enum { MESH_FLAG_AUTOSTART = 1, MESH_FLAG_BEEP = 2, MESH_FLAG_FEC = 4 };
 
 typedef enum {
 	MESH_MODEM_FSK300, MESH_MODEM_FSK450, MESH_MODEM_FSK700, MESH_MODEM_FFSK1200,
-	MESH_MODEM_FFSK2400, MESH_MODEM_FSK2400, MESH_MODEM_FSK4800, MESH_MODEM_FSK150,
-	MESH_MODEM_FSK6300, MESH_MODEM_COUNT   // se guarda el numero: las nuevas, al final
+	MESH_MODEM_FFSK2400, MESH_MODEM_FSK2400, MESH_MODEM_FSK4800, MESH_MODEM_FSK6300,
+	MESH_MODEM_FSK150 = 255     // va antes de FSK300, que ya se guardaba como 0
 } MeshModem;
+enum { MESH_MODEM_COUNT = 9 };
+// fila de la lista, de lenta a rapida
+#define MESH_MODEM_ROW(modem) ((uint8_t)((modem) + 1))
 
 typedef struct {
 	char     magic[2];      // "MS"
@@ -75,6 +78,7 @@ typedef struct {
 	const char *const *options;         // lista desplegable, o NULL
 	uint8_t count;
 	uint8_t arg;                        // posicion en MeshSettings, o bit de flags si no hay lista
+	uint8_t     base;                   // lo que se guarda para la primera opcion
 } MeshMenuItem;
 
 typedef struct {

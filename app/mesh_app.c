@@ -50,25 +50,25 @@ const char *const gMeshKeys[10] = {
 static const char *const role_names[]  = { "CLIENT", "CLIENT_MUTE", "ROUTER" };
 static const char *const hop_names[]   = { "1", "2", "3", "4", "5", "6", "7" };
 static const char *const power_names[] = { "VFO", "EL 125mW", "UL 250mW", "VL 500mW", "L 1W", "M 2.5W", "H 5W" };
-static const char *const modem_names[] = { "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800", "FSK 150", "FSK 6300" };
+static const char *const modem_names[] = { "FSK 150", "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800", "FSK 6300" };
 
 #ifdef ENABLE_HAM
 	#define NAME_LABEL L("Indicativo", "Callsign")
 #else
 	#define NAME_LABEL L("Nombre", "Name")
 #endif
-#define LIST(l, names, field) { l, names, ARRAY_SIZE(names), offsetof(MeshSettings, field) }
+#define LIST(l, names, field, base) { l, names, ARRAY_SIZE(names), offsetof(MeshSettings, field), base }
 const MeshMenuItem gMeshMenu[MESH_SET_COUNT] = {
-	[MESH_SET_CHANNELS] = { L("Canales", "Channels"), NULL, 0, 0 },
-	[MESH_SET_FREQ]     = { L("Frecuencia", "Frequency"), NULL, 0, 0 },
-	[MESH_SET_POWER]    = LIST(L("Potencia", "Power"), power_names, power),
-	[MESH_SET_MODEM]    = LIST("Modem", modem_names, modem),
-	[MESH_SET_FEC]      = { L("Correccion FEC", "FEC correction"), NULL, 0, MESH_FLAG_FEC },
-	[MESH_SET_NAME]     = { NAME_LABEL, NULL, 0, 0 },
-	[MESH_SET_ROLE]     = LIST(L("Rol", "Role"), role_names, role),
-	[MESH_SET_HOPS]     = LIST(L("Saltos", "Hops"), hop_names, hops),
-	[MESH_SET_BEEP]     = { L("Aviso", "Alert"), NULL, 0, MESH_FLAG_BEEP },
-	[MESH_SET_AUTO]     = { L("Autoarranque", "Autostart"), NULL, 0, MESH_FLAG_AUTOSTART }
+	[MESH_SET_CHANNELS] = { L("Canales", "Channels"), NULL, 0, 0, 0 },
+	[MESH_SET_FREQ]     = { L("Frecuencia", "Frequency"), NULL, 0, 0, 0 },
+	[MESH_SET_POWER]    = LIST(L("Potencia", "Power"), power_names, power, 0),
+	[MESH_SET_MODEM]    = LIST("Modem", modem_names, modem, MESH_MODEM_FSK150),
+	[MESH_SET_FEC]      = { L("Correccion FEC", "FEC correction"), NULL, 0, MESH_FLAG_FEC, 0 },
+	[MESH_SET_NAME]     = { NAME_LABEL, NULL, 0, 0, 0 },
+	[MESH_SET_ROLE]     = LIST(L("Rol", "Role"), role_names, role, 0),
+	[MESH_SET_HOPS]     = LIST(L("Saltos", "Hops"), hop_names, hops, 1),
+	[MESH_SET_BEEP]     = { L("Aviso", "Alert"), NULL, 0, MESH_FLAG_BEEP, 0 },
+	[MESH_SET_AUTO]     = { L("Autoarranque", "Autostart"), NULL, 0, MESH_FLAG_AUTOSTART, 0 }
 };
 _Static_assert(ARRAY_SIZE(role_names) == MESH_ROLE_COUNT && ARRAY_SIZE(hop_names) == MESH_HOPS_MAX
 	&& ARRAY_SIZE(modem_names) == MESH_MODEM_COUNT, "listas de ajustes");
@@ -79,14 +79,14 @@ enum { AIR_MAX = MESH_FRAME_MAX + FEC_PARITY };
 // <15:13> modo TX, <12:10> modo RX, <9:8> ganancia RX, <3:1> ancho RX, <0> activar
 #define REG58(tx, rx, bw) (((tx) << 13) | ((rx) << 10) | (3u << 8) | ((bw) << 1) | 1u)
 static const struct { uint16_t bps, reg72, reg58; } modems[MESH_MODEM_COUNT] = {
-	{  300,  3097, REG58(0, 0, 0) },    // FSK directa
+	{  150,  1549, REG58(0, 0, 0) },    // FSK directa
+	{  300,  3097, REG58(0, 0, 0) },
 	{  450,  4646, REG58(0, 0, 0) },
 	{  700,  7227, REG58(0, 0, 0) },
 	{ 1200, 12389, REG58(1, 7, 1) },    // FFSK 1200/1800
 	{ 2400, 24778, REG58(3, 4, 4) },    // FFSK 1200/2400
 	{ 2400, 24778, REG58(0, 0, 4) },    // FSK directa
 	{ 4800, 49557, REG58(0, 0, 4) },    // por encima de lo que documenta el fabricante
-	{  150,  1549, REG58(0, 0, 0) },
 	{ 6300, 65044, REG58(0, 0, 4) }     // el registro no da para mas de 6347
 };
 
@@ -195,7 +195,7 @@ static void load_settings(void)
 #endif
 	if (s->role >= MESH_ROLE_COUNT)            s->role  = MESH_CLIENT;
 	if (s->hops < 1 || s->hops > MESH_HOPS_MAX) s->hops = 3;
-	if (s->modem >= MESH_MODEM_COUNT)          s->modem = MESH_MODEM_FFSK1200;
+	if (MESH_MODEM_ROW(s->modem) >= MESH_MODEM_COUNT) s->modem = MESH_MODEM_FFSK1200;
 	if (s->power >= ARRAY_SIZE(power_names))   s->power = 0;
 	s->boot_count++;
 	save_settings();
@@ -213,7 +213,7 @@ static void apply_settings(void)
 #endif
 	gMesh.role = gMeshSettings.role;
 	gMesh.hops = gMeshSettings.hops;
-	gMesh.bps  = modems[gMeshSettings.modem].bps;
+	gMesh.bps  = modems[MESH_MODEM_ROW(gMeshSettings.modem)].bps;
 	gMesh.extra = (gMeshSettings.flags & MESH_FLAG_FEC) ? FEC_PARITY : 0;
 }
 
@@ -230,9 +230,9 @@ static void configure_fsk(bool rx, uint8_t bytes)
 {
 	// Tone2 activado, ganancia 96
 	BK4819_WriteRegister(BK4819_REG_70, (1u << 7) | (96u << 0));
-	BK4819_WriteRegister(BK4819_REG_72, modems[gMeshSettings.modem].reg72);
+	BK4819_WriteRegister(BK4819_REG_72, modems[MESH_MODEM_ROW(gMeshSettings.modem)].reg72);
 
-	BK4819_WriteRegister(BK4819_REG_58, modems[gMeshSettings.modem].reg58);
+	BK4819_WriteRegister(BK4819_REG_58, modems[MESH_MODEM_ROW(gMeshSettings.modem)].reg58);
 
 	// sync distinto del messenger original (0x3072 0x576C), y otro para la malla HAM: el chip no
 	// recibe lo que no lleve el suyo
@@ -916,9 +916,7 @@ static void keys_settings(KEY_Code_t key)
 	MeshSettings *s = &gMeshSettings;
 	MeshUi       *u = &gMeshUi;
 	const MeshMenuItem *item = &gMeshMenu[u->cursor];
-	// las listas guardan su posicion, salvo la de saltos, que empieza en 1
 	uint8_t      *value = (uint8_t *)s + item->arg;
-	const uint8_t base  = u->cursor == MESH_SET_HOPS;
 
 	if (u->dropdown) {
 		if (key == KEY_UP)
@@ -929,7 +927,7 @@ static void keys_settings(KEY_Code_t key)
 			u->dropdown = false;
 		else if (key == KEY_MENU) {
 			u->dropdown = false;
-			*value = u->option + base;
+			*value = u->option + item->base;
 			apply_settings();
 			save_settings();
 			retune();
@@ -948,7 +946,7 @@ static void keys_settings(KEY_Code_t key)
 
 	if (item->options) {
 		u->dropdown = true;
-		u->option   = *value - base;
+		u->option   = *value - item->base;
 		return;
 	}
 	switch (u->cursor) {
