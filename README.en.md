@@ -2,73 +2,146 @@
 
 <p align="center"><a href="README.md">Español</a> · <b>English</b></p>
 
-# K5 MESH
+<p align="center">
+  <a href="https://github.com/sqtactical/K5-MESH/actions/workflows/main.yml"><img src="https://img.shields.io/github/actions/workflow/status/sqtactical/K5-MESH/main.yml?branch=main&label=tests&color=1f6b3a" alt="tests"></a>
+  <img src="https://img.shields.io/badge/radio-UV--K5%20V1-15180f" alt="UV-K5 V1">
+  <img src="https://img.shields.io/badge/status-experimental-b34a00" alt="experimental">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-AGPL--3.0-5d665f" alt="AGPL-3.0"></a>
+</p>
 
-Firmware for the **Quansheng UV-K5 V1** that adds **mesh text messaging**, in the style of Meshtastic. Each radio can repeat the
-others' messages, so they travel further. It is still a walkie-talkie, with its channels and FM radio.
+<p align="center"><a href="#download"><b>Download</b></a> · <a href="#install"><b>Install</b></a> · <a href="manual/manual-en.pdf"><b>PDF manual</b></a> · <a href="#web-configurator"><b>Configurator</b></a> · <a href="docs/guia.md"><b>Technical guide (Spanish)</b></a></p>
+
+**K5 MESH turns a Quansheng UV-K5 into a text messenger that needs no coverage, internet or phone.** Radios pass messages on to each other, in the style of Meshtastic, and they are still walkie-talkies.
 
 > [!WARNING]
-> **Experimental: tested in an emulator, never yet on a real radio.** Save a backup of each radio before installing it.
-> It is not for the UV-K5 V2 or V3: they have a different processor and it may leave them unusable.
+> **It has been tested in an emulator, never yet on a real radio.** Save a backup before installing it. It is only for the UV-K5 **V1**: on a V2 or V3 it may leave the radio unusable.
 
-> [!NOTE]
-> It is not compatible with LoRa or Meshtastic: the UV-K5 has no LoRa radio. It only talks to other UV-K5s running K5 MESH.
+## How it works
+
+<p align="center"><img src="docs/social/demo-en.gif" alt="Ann writes a message, Eve's radio repeats it, Luke receives it and replies" width="100%"></p>
+
+Ann and Luke are too far apart to hear each other. Eve's radio, in between, repeats their messages without anyone touching it. The `.` means “sending” and the `+` means “confirmed”.
+
+<sub>These are the real screens: three radios running this firmware in the emulator. The transmission time shown is approximate.</sub>
 
 ## What it does
 
-- **7 message channels**, open or encrypted with AES-256, using a phrase or a random key.
-- **Private messages**, a list of the radios you have heard, and delivery confirmation.
-- **Client, client_mute and router roles**, with 1 to 7 hops.
-- **7 modems**, from FSK 300 to FSK 4800, with error correction.
-- **Phone-style writing** on the keypad, with a box that shows which letter comes next.
-- **Six power levels**, from 125 mW to 5 W, approximate.
-- **Web configurator** for the mesh, the 200 channels and all the settings, with CHIRP CSV.
-
 <table>
   <tr>
-    <td align="center" width="33%"><img src="manual/img/en/chat.png" alt="Chat"><br><b>Chat</b></td>
-    <td align="center" width="33%"><img src="manual/img/en/editor.png" alt="Editor"><br><b>Writing</b></td>
-    <td align="center" width="33%"><img src="manual/img/en/ham-analizador.png" alt="Band scope"><br><b>Band scope (HAM)</b></td>
+    <td align="center" valign="top" width="33%"><img src="manual/img/en/editor.png" alt="Write on the keypad"><br><b>Write on the keypad</b><br><sub>Like an old mobile phone. A box shows which letter comes next.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="manual/img/en/nodos.png" alt="See who is around"><br><b>See who is around</b><br><sub>Up to 12 radios, with their signal or how many hops away they are.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="manual/img/en/privado-escribir.png" alt="Private messages"><br><b>Private messages</b><br><sub>Choose a radio and write only to that one.</sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><img src="manual/img/en/canales.png" alt="7 channels"><br><b>7 channels</b><br><sub>Open, or encrypted with AES-256 using a phrase or a key.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="manual/img/en/modem.png" alt="7 speeds"><br><b>7 speeds</b><br><sub>From FSK 300, for range, to FSK 4800. With error correction.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="manual/img/en/principal.png" alt="Still a walkie-talkie"><br><b>Still a walkie-talkie</b><br><sub>Voice, 200 channels, FM radio and six power levels, from 125 mW to 5 W.</sub></td>
   </tr>
 </table>
 
+A “private” message uses the channel's key: other radios don't show it, but it is not secret from anyone who has that key.
+
+It is not compatible with LoRa or Meshtastic, because the UV-K5 has no LoRa radio: it only talks to other UV-K5s running K5 MESH.
+
 ## Download
 
-| | English | Spanish |
+<table>
+  <tr>
+    <th width="50%">Standard</th>
+    <th width="50%">HAM</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="manual/img/en/canal.png" alt="A channel encrypted with a phrase"></td>
+    <td align="center"><img src="manual/img/en/ham-chat.png" alt="Chat with callsigns"></td>
+  </tr>
+  <tr>
+    <td valign="top"><ul><li>Channels encrypted with AES-256</li><li>Any name you like</li><li>Voice inverter</li></ul></td>
+    <td valign="top"><ul><li>Everything in the clear, for the amateur bands</li><li>Callsign and SSID: <code>EA1ABC-7</code></li><li>Morse code with the PTT or a paddle</li><li>Band scope</li></ul></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="salida/firmware-en.packed.bin?raw=true"><b>⬇ Download in English</b></a> · <a href="salida/firmware.packed.bin?raw=true"><b>in Spanish</b></a></td>
+    <td align="center"><a href="salida/firmware-ham-en.packed.bin?raw=true"><b>⬇ Download in English</b></a> · <a href="salida/firmware-ham.packed.bin?raw=true"><b>in Spanish</b></a></td>
+  </tr>
+</table>
+
+The two understand each other on channels that are not encrypted, whatever their language.
+
+## Web configurator
+
+<p align="center"><img src="manual/img/en/web-mensajeria.png" alt="The web configurator showing a radio's settings" width="85%"></p>
+
+Set up messaging, the 200 channels and the settings from your computer, and repeat the same configuration on several radios. It imports and exports channels as CHIRP CSV, and it is in English and Spanish.
+
+It is a file you open on your computer, [web/programador.html](web/programador.html), and **it sends nothing to the internet**. It needs Chrome or Edge.
+
+## Install
+
+1. **Download** the repository as [this ZIP](https://github.com/sqtactical/K5-MESH/archive/refs/heads/main.zip) and unzip it.
+2. **Save a backup.** Open `web/programador.html`, connect the radio with its cable, and press *Connect and read* and then *Backup*. It includes that radio's calibration, which is unique.
+3. **Install.** Switch the radio on while holding PTT and load an `-en.packed.bin` file from the `salida` folder with your usual UV-K5 flashing program.
+4. **Enter messaging:** <kbd>F</kbd> and then <kbd>M</kbd>. Set all the radios to the same frequency.
+
+Messaging uses the memory area of the DTMF contacts and erases any that are there. The radio channels are kept.
+
+## Cheat sheet
+
+| Key | In the chat | While writing |
+|:---:|---|---|
+| <kbd>M</kbd> | Write | Send |
+| <kbd>▲</kbd> <kbd>▼</kbd> | Change channel | Move the cursor |
+| <kbd>*</kbd> | See the radios | abc, ABC or 123 |
+| <kbd>F</kbd> | Settings | Delete |
+| <kbd>EXIT</kbd> | Back to the walkie-talkie | Leave and keep the text |
+
+Everything else is explained, with pictures, in the [PDF manual](manual/manual-en.pdf).
+
+## More details
+
+<details>
+<summary><b>The role each radio can have</b></summary>
+
+| Role | What it does |
+|---|---|
+| `CLIENT` | The usual one. Repeats others' messages if nobody has done so already. |
+| `CLIENT_MUTE` | Sends and receives, but does not repeat. |
+| `ROUTER` | Always repeats, and goes first. For a radio somewhere high up. |
+
+</details>
+
+<details>
+<summary><b>How long a message takes</b></summary>
+
+Calculated time for about 35 characters with error correction:
+
+| Modem | Time | What for |
 |---|---|---|
-| **Standard**, with encryption | [firmware-en.packed.bin](salida/firmware-en.packed.bin) | [firmware.packed.bin](salida/firmware.packed.bin) |
-| **HAM**, no encryption, with callsign, CW and band scope | [firmware-ham-en.packed.bin](salida/firmware-ham-en.packed.bin) | [firmware-ham.packed.bin](salida/firmware-ham.packed.bin) |
-| **Manual** | [manual-en.pdf](manual/manual-en.pdf) | [manual.pdf](manual/manual.pdf) |
-| **Configurator** | [programador.html](web/programador.html) | the same file: choose the language at the top |
+| FSK 300 | 2.5 s | Experimental |
+| FSK 450 | 1.6 s | Long range |
+| FSK 700 | 1.1 s | In between |
+| **FFSK 1200** | **0.6 s** | **The default** |
+| FFSK 2400 and FSK 2400 | 0.3 s | Faster |
+| FSK 4800 | 0.15 s | Experimental |
 
-The two versions understand each other on channels that are not encrypted, whatever their language.
+</details>
 
-## Installing
-
-1. Download the repository (**Code → Download ZIP**) and open `web/programador.html` in Chrome or Edge on a computer. It is a local page: it sends nothing to the internet.
-2. Connect the radio with its programming cable, press **Connect and read** and save a **Backup**. It includes that radio's calibration, which is unique.
-3. Switch the radio on while holding PTT and install one of the `.packed.bin` files with your usual UV-K5 flashing program.
-4. Press `F` and then `M` to enter messaging.
-
-Messaging uses the memory area of the DTMF contacts and erases any that are there. The radio channels are kept. Everything else is in the [manual](manual/manual-en.pdf).
-
-## Building
+<details>
+<summary><b>Building and testing</b></summary>
 
 You need the [Arm toolchain 10.3-2021.10](https://developer.arm.com/downloads/-/gnu-rm), Python 3 and, for the tests, Node 22 or later.
 
 ```
-python build.py --gcc <toolchain>/bin
+python build.py --gcc <toolchain>/bin --name en ENABLE_ENGLISH=1
 python build.py --gcc <toolchain>/bin --name ham-en ENABLE_HAM=1 ENABLE_ENGLISH=1
 python tests/run.py --gcc <toolchain>/bin
 ```
 
-The tests run the real ARM code in a Cortex-M0 emulator, with a simulated radio, memory and cable.
-The [technical guide](docs/guia.md) (in Spanish) covers the details: security, modems, memory and wiring.
+The tests run the real ARM code in a Cortex-M0 emulator, with a simulated radio, memory and cable. The [technical guide](docs/guia.md), in Spanish, covers security, modems and wiring.
+
+</details>
 
 ## Use it legally
 
-Frequencies, power and encryption depend on your country and your licence. Encryption is usually forbidden on the amateur bands; that is what the HAM version is for.
-Do not rely on this firmware in an emergency.
+Frequencies, power and encryption depend on your country and your licence. Encryption is usually forbidden on the amateur bands; that is what the HAM version is for. Do not rely on this firmware in an emergency.
 
 ## Licence and credits
 

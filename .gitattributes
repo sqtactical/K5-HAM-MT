@@ -3,6 +3,7 @@
 *.ttf binary
 *.pdf binary
 *.png binary
+*.gif binary
 *.exe binary
 *.res binary
 *.fon binary
