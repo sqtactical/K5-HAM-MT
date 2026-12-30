@@ -10,7 +10,8 @@
 // Desplazamientos dentro de la trama (la cabecera empieza en el byte 1)
 enum { F_LEN = 0, F_TO = 1, F_FROM = 5, F_ID = 9, F_FLAGS = 13, F_HASH = 14, F_TRY = 15, F_RELAY = 16, F_DATA = 17 };
 
-enum { FLAG_HOP_MASK = 7, FLAG_WANT_ACK = 8, FLAG_HOP_START_SHIFT = 5 };
+// FLAG_HAM: lo ha originado la version HAM, que no transmite sin indicativo. Quien reenvia la conserva
+enum { FLAG_HOP_MASK = 7, FLAG_WANT_ACK = 8, FLAG_HAM = 16, FLAG_HOP_START_SHIFT = 5 };
 
 // Numeros de puerto de Meshtastic
 enum { PORT_TEXT = 1, PORT_NODEINFO = 4, PORT_ROUTING = 5 };
@@ -240,6 +241,9 @@ static TxSlot *originate(TxKind kind, uint8_t channel, uint32_t to, const uint8_
 	put32(&f[F_FROM], gMesh.node_id);
 	put32(&f[F_ID], next_id++);
 	f[F_FLAGS] = gMesh.hops | (gMesh.hops << FLAG_HOP_START_SHIFT) | (want_ack ? FLAG_WANT_ACK : 0);
+#ifdef ENABLE_HAM
+	f[F_FLAGS] |= FLAG_HAM;
+#endif
 	f[F_HASH]  = channel_hash(c);
 	f[F_RELAY] = gMesh.node_id & 0xFF;
 	memcpy(&f[F_DATA], content, len);
@@ -491,6 +495,10 @@ static void relay(const uint8_t *f, int16_t rssi)
 	TxSlot *s;
 	if (gMesh.role == MESH_CLIENT_MUTE || (f[F_FLAGS] & FLAG_HOP_MASK) == 0)
 		return;
+#ifdef ENABLE_HAM
+	if (!(f[F_FLAGS] & FLAG_HAM))              // nada de terceros: solo trafico de otras radios HAM
+		return;
+#endif
 
 	s = find_slot(TX_RELAY, get32(&f[F_FROM]), get32(&f[F_ID]), f[F_HASH]);
 	if (!s)

@@ -99,6 +99,10 @@ Para radioaficionados con licencia: `salida/firmware-ham.packed.bin`. Todo lo de
 
 - **Nada va cifrado.** No incluye AES, ni frases, ni firma, ni el inversor de voz («Scramb»). Tampoco muestra ni reenvía
   mensajes cifrados de otras radios. Los canales sin cifrar son compatibles con la versión normal.
+- **Solo repite tráfico HAM.** Lo que envía una radio con la versión normal se lee, pero no se reenvía, aunque vaya sin cifrar: así
+  no lleva mensajes de terceros. Cada trama que origina una HAM lleva una marca (bit 4 de `flags`), que las radios normales conservan
+  al repetirla. La marca dice con qué versión se envió; no demuestra que haya licencia. La v0.1 no la pone, así que una HAM v0.2 no repite a una v0.1.
+- A quien escribe desde una radio normal le puede salir `!` si solo le oyen radios HAM: lo han leído, pero ninguna lo repite.
 - **Indicativo + SSID**, por ejemplo `EA1ABC-7`. El SSID es opcional, del 1 al 15. Sin indicativo, la mensajería no
   transmite nada; se pide al ir a escribir. Se emite en claro al menos cada 10 minutos mientras se está en mensajería.
 - **Telegrafía (CW)** con el PTT o un manipulador externo. Ver más abajo.
