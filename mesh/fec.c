@@ -1,6 +1,6 @@
 /* Reed-Solomon sobre GF(256), polinomio 0x11D, raices 2^0..2^15. Las tablas se
  * calculan en RAM al usarlas por primera vez: el receptor a 2400 baudios no da para menos.
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #include <string.h>
 
 #include "mesh/fec.h"

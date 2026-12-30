@@ -1,5 +1,5 @@
 /* Pantallas del modo mensajeria. Area util: 128 x 56 pixeles, bajo la barra de estado.
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #include <stddef.h>
 #include <string.h>
 

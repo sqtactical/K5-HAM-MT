@@ -1,4 +1,4 @@
-/* Licensed under the Apache License, Version 2.0 */
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* Enlaza el modo mensajeria completo (radio, teclado, EEPROM y pantallas) con el emulador.
  * EEPROM y registros del BK4819 los simula tests/app.test.mjs; el resto son dobles minimos. */
 #include <string.h>

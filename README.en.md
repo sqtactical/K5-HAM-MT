@@ -72,4 +72,6 @@ Do not rely on this firmware in an emergency.
 
 ## Licence and credits
 
-[Apache 2.0](LICENSE), with no warranty. Based on [kamilsss655's firmware](https://github.com/kamilsss655/uv-k5-firmware-custom), which builds on the work of DualTachyon, OneOfEleven, egzumer, fagci, joaquimorg and others. See [CREDITOS.md](CREDITOS.md).
+[AGPL-3.0](LICENSE), with no warranty: you may use, change and share it, and if you distribute a modified version you must publish its source under the same licence.
+
+Based on [kamilsss655's firmware](https://github.com/kamilsss655/uv-k5-firmware-custom), which builds on the work of DualTachyon, OneOfEleven, egzumer, fagci, joaquimorg and others. That inherited code keeps its [Apache 2.0](LICENSES/Apache-2.0.txt) licence. See [CREDITOS.md](CREDITOS.md).

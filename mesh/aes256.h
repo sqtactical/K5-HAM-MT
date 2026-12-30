@@ -1,5 +1,5 @@
 /* AES-256 en modo CTR, por software (el AES del DP32G030 solo admite 128 bits).
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #ifndef MESH_AES256_H
 #define MESH_AES256_H
 

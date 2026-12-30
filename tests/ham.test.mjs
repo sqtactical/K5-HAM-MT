@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Version para radioaficionados: nada cifrado, indicativo con SSID, telegrafia y analizador.
 import test from "node:test";
 import assert from "node:assert/strict";

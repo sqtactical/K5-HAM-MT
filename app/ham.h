@@ -1,5 +1,5 @@
 /* Funciones de la version para radioaficionados: indicativo, telegrafia y analizador de banda.
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #ifndef APP_HAM_H
 #define APP_HAM_H
 

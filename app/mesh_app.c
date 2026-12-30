@@ -1,7 +1,7 @@
 /* Modo mensajeria: une el nucleo de la malla (mesh/) con la radio, el teclado y la EEPROM.
  *
  * La configuracion del modem FSK del BK4819 procede del messenger de joaquimorg y kamilsss655.
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #include <stddef.h>
 #include <string.h>
 

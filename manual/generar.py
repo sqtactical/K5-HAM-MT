@@ -6,7 +6,7 @@
 Las pantallas salen del firmware real en el emulador, y las letras de pixeles, de font.c.
 Hacen falta el compilador de Arm, Node, Pillow, fontTools, XeLaTeX (TeX Live) y Edge o Chrome para las capturas de la web.
 """
-# Licensed under the Apache License, Version 2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 import argparse
 import json
 import os

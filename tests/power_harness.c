@@ -1,4 +1,4 @@
-/* Licensed under the Apache License, Version 2.0 */
+/* SPDX-License-Identifier: AGPL-3.0-only */
 // Potencia: radio.c, settings.c, frequencies.c y la pantalla principal reales. Lo que falta por enlazar vale 0.
 #include <string.h>
 #include "driver/eeprom.h"

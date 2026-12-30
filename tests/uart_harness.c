@@ -1,4 +1,4 @@
-/* Licensed under the Apache License, Version 2.0 */
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* Enlaza app/uart.c (el protocolo serie real de la radio) con el emulador. */
 #include "app/fm.h"
 #include "app/uart.h"

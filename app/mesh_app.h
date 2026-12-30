@@ -1,5 +1,5 @@
 /* Modo mensajeria: une el nucleo de la malla (mesh/) con la radio, el teclado y la EEPROM.
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #ifndef APP_MESH_APP_H
 #define APP_MESH_APP_H
 

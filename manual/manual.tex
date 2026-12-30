@@ -2,7 +2,7 @@
 % Se genera con:  python manual/generar.py --gcc <toolchain>/bin
 % La estructura sigue la del manual de Chirptenna APRS (sqtactical); el aspecto, la pantalla de la radio.
 % manual-en.tex es la traduccion al ingles: hay que cambiar los dos a la vez.
-% Licensed under the Apache License, Version 2.0
+% SPDX-License-Identifier: AGPL-3.0-only
 \documentclass[11pt,a4paper]{article}
 \input{estilo}
 \hypersetup{pdftitle={K5 MESH · Manual de usuario},pdfauthor={K5 MESH}}
@@ -523,7 +523,7 @@ La web importa y exporta los canales de voz en el formato de CHIRP. No incluye l
   \item La cabecera de los mensajes sigue el formato de Meshtastic, aunque el modo de transmitirlos es otro.
 \end{itemize}
 \subsection{Licencia y créditos}
-K5 MESH es software libre con licencia \textbf{Apache 2.0}. Parte del firmware de \textbf{kamilsss655}, que a su vez reúne el trabajo de DualTachyon, OneOfEleven, egzumer, fagci y joaquimorg, entre otros.
+K5 MESH es software libre con licencia \textbf{AGPL-3.0}. El código heredado conserva la suya, Apache 2.0. Parte del firmware de \textbf{kamilsss655}, que a su vez reúne el trabajo de DualTachyon, OneOfEleven, egzumer, fagci y joaquimorg, entre otros.
 Las proporciones de los niveles de potencia se basan en el firmware de F4HWN. Este manual sigue la estructura del de \textbf{Chirptenna APRS}.
 
 Las letras de los títulos son las de la propia pantalla, sacadas de \texttt{font.c}, con las tildes añadidas. Para volver a generar el manual cuando cambie el firmware:

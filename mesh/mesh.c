@@ -1,5 +1,5 @@
 /* Malla de texto al estilo Meshtastic para el UV-K5. Ver mesh.h.
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #include <string.h>
 
 #ifndef ENABLE_HAM

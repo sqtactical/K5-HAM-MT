@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Niveles de potencia: calculo a partir de la calibracion, y como se guardan en la radio y en la web.
 import test from "node:test";
 import assert from "node:assert/strict";

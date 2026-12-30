@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Pruebas de la web de programacion contra el protocolo serie real (app/uart.c) y el formato
 // que lee el modo mensajeria (app/mesh_app.c), ambos ejecutados en el emulador.
 import test from "node:test";

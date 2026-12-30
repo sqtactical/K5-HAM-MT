@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Una radio simulada: firmware ARM real, con EEPROM, BK4819 y teclado de mentira.
 import assert from "node:assert/strict";
 import fs from "node:fs";

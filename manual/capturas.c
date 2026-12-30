@@ -1,4 +1,4 @@
-/* Licensed under the Apache License, Version 2.0 */
+/* SPDX-License-Identifier: AGPL-3.0-only */
 // Pantallas de radio para el manual: barra de estado, pantalla principal, menu y FM del firmware real.
 // Las de mensajeria salen de tests/app_harness.c
 #include <string.h>

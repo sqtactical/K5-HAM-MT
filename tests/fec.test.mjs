@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Pruebas de la correccion de errores, con el codigo ARM real.
 import test from "node:test";
 import assert from "node:assert/strict";

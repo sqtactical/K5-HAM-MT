@@ -8,7 +8,7 @@ y genera build/<nombre>/firmware.bin y firmware.packed.bin.
   python build.py --gcc ... --name ham ENABLE_HAM=1        (version para radioaficionados)
   python build.py --gcc ... --name en ENABLE_ENGLISH=1     (en ingles; se puede combinar con ENABLE_HAM=1)
 """
-# Licensed under the Apache License, Version 2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 import argparse
 import os
 import re

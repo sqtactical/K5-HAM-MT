@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Emulador minimo de ARMv6-M (Cortex-M0): ejecuta el codigo real compilado para la radio.
 // Falla ante cualquier acceso fuera de memoria o desalineado, como el chip de verdad.
 export function loadElf(buf) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compila la malla y el modo mensajeria para Cortex-M0 y los prueba en el emulador (necesita Node)."""
-# Licensed under the Apache License, Version 2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 import argparse
 import os
 import subprocess

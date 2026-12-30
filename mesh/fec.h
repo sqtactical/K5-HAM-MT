@@ -1,6 +1,6 @@
 /* Correccion de errores: Reed-Solomon sobre GF(256) con 16 bytes de paridad.
  * Corrige hasta 8 bytes danados en cualquier posicion de la trama, tambien si van seguidos.
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #ifndef MESH_FEC_H
 #define MESH_FEC_H
 

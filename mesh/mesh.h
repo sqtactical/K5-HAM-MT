@@ -18,7 +18,7 @@
  * Con ENABLE_HAM no hay cifrado ni firma, y las tramas que no van en claro se descartan sin
  * reenviarlas. Los canales sin cifrar de las dos versiones son compatibles.
  *
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #ifndef MESH_MESH_H
 #define MESH_MESH_H
 

@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Maneja el firmware en el emulador y guarda cada pantalla del manual en JSON (128 x 64, filas de 0 y 1).
 import fs from "node:fs";
 import { K, Radio } from "../tests/radio.mjs";

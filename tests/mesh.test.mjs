@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Pruebas de la malla: varios nodos con el codigo ARM real y un modelo sencillo del aire.
 //   python tests/run.py --gcc <toolchain>/bin
 import test from "node:test";

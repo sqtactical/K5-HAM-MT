@@ -1,4 +1,4 @@
-/* Licensed under the Apache License, Version 2.0 */
+/* SPDX-License-Identifier: AGPL-3.0-only */
 // Ajustes: board.c (lectura al arrancar), settings.c (guardado) y radio.c (canales y VFO) reales
 #include <string.h>
 #include "app/dtmf.h"

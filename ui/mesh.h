@@ -1,5 +1,5 @@
 /* Pantallas del modo mensajeria.
- * Licensed under the Apache License, Version 2.0 */
+ * SPDX-License-Identifier: AGPL-3.0-only */
 #ifndef UI_MESH_H
 #define UI_MESH_H
 

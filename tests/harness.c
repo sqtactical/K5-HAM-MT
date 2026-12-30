@@ -1,4 +1,4 @@
-/* Licensed under the Apache License, Version 2.0 */
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* Enlaza el nucleo de la malla con el emulador: cada funcion de plataforma es un SVC. */
 #ifndef ENABLE_HAM
 	#include "mesh/aes256.h"

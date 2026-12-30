@@ -1,4 +1,4 @@
-# Modified 2026 for K5 MESH by sqtactical
+# Modified 2026 for K5 MESH by sqtactical; changes under AGPL-3.0-only
 
 # compile options (see README.md for descriptions)
 # 0 = disable

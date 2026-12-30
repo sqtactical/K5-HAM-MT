@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Varios nodos con el codigo ARM real de la malla y un modelo sencillo del aire.
 import crypto from "node:crypto";
 import fs from "node:fs";

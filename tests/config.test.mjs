@@ -1,4 +1,4 @@
-// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // El configurador web frente al codigo que carga y guarda los ajustes en la radio, en las dos versiones.
 import test from "node:test";
 import assert from "node:assert/strict";
