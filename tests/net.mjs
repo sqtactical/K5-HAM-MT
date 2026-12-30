@@ -34,12 +34,13 @@ export class Node {
     else if (n === 3) {
       const m = c.r[0]; let s = ""; for (let a = c.r[2]; c.ld(a, 1); a++) s += String.fromCharCode(c.ld(a, 1));
       this.inbox.push({ ch: m & 255, direct: !!((m >> 8) & 1), hops: m >> 16, from: c.r[1] >>> 0, text: s });
-    } else if (n === 4) this.status[c.r[0] >>> 0] = c.r[1];
+    } else if (n === 5) c.r[0] = this.net.t;
+    else if (n === 4) this.status[c.r[0] >>> 0] = c.r[1];
   }
   put(b) { this.cpu.bytes(this.cpu.sym.gBuffer, 256).set(b); }
   send(text, to = ALL, ch = 0) { this.put(Buffer.from(text + "\0", "latin1")); return this.cpu.call("T_Send", ch, to | 0); }
   receive(b, rssi = -80) { const x = Buffer.alloc(256); b.copy(x); this.put(x); this.cpu.call("T_Receive", b.length, rssi); }
-  names() { const o = {}; for (let i = 0; i < 12; i++) { const b = Buffer.from(this.cpu.bytes(this.cpu.sym.gMeshNodes + i * 28, 28)); if (b.readUInt32LE(0)) o[b.readUInt32LE(0)] = { name: b.toString("latin1", 8, 20).split("\0")[0], role: b[20], hops: b[21] }; } return o; }
+  names() { const o = {}; for (let i = 0; i < 12; i++) { const b = Buffer.from(this.cpu.bytes(this.cpu.sym.gMeshNodes + i * 32, 32)); if (b.readUInt32LE(0)) o[b.readUInt32LE(0)] = { name: b.toString("latin1", 8, 20).split("\0")[0], role: b[20], hops: b[21] }; } return o; }
 }
 
 export class Net {

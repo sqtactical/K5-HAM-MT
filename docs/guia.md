@@ -93,6 +93,14 @@ claves AES-256 aleatorias, que solo se crean y se cambian desde ella.
   caracteres; vacía, el canal va sin cifrar. La radio tarda unos 2 segundos en calcular la clave.
 - Dos radios de la misma versión se entienden si coinciden el nombre del canal y la frase, con sus mayúsculas y espacios.
 - Al menos un canal queda siempre activo.
+- Al escribir en un canal abierto se ve `SIN CIFRAR`. La radio nunca cambia de canal sola: si llega algo por otro, avisa con
+  `MENSAJE EN` y su número. Un borrador solo se puede enviar por el canal donde se empezó.
+
+### Antes de transmitir, escucha
+
+Si el canal está ocupado, la malla espera; a los 10 segundos sale `CANAL OCUPADO`. Tras 5 minutos seguidos lo da por interferencia
+y transmite. Para notar que alguien habla necesita el silenciador: **con `Sql` en 0 solo espera si está recibiendo un mensaje de la
+malla**, y puede pisar una conversación. Usa 1 o más.
 
 ## Versión HAM
 
@@ -202,8 +210,8 @@ El logo está en `ui/mesh.c` (`boot_logo`) y la versión en `build.py`.
   se puede leer, alterar ni inventar un mensaje; los falsos se descartan y no se reenvían.
 - Los canales sin cifrar no llevan firma: cualquiera puede escribir en ellos con el nombre de otro.
 - La firma demuestra que quien escribe tiene la clave del canal, no quién es: un miembro puede hacerse pasar por otro.
-- Un mensaje grabado y vuelto a emitir se descarta, salvo que la radio que lo recibe se haya reiniciado o haya salido
-  del modo mensajería desde entonces, o ya no recuerde a ese nodo.
+- Un mensaje cifrado que se graba y se vuelve a emitir se descarta, salvo que la radio que lo recibe se haya apagado desde
+  entonces o ya no recuerde a ese nodo. Recuerda 12, y quien no tiene la clave no puede hacer que olvide a los verificados.
 - **Frase:** protege tanto como cueste adivinarla. Usa cuatro o cinco palabras al azar, no un nombre ni una palabra
   suelta. La clave sale de 2000 vueltas de AES-256, que frenan poco a quien pruebe frases con un ordenador potente. En
   la radio se guarda la clave calculada, no la frase. Lo más seguro es una clave AES-256 generada en la web.

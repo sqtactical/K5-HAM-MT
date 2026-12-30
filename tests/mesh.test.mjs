@@ -167,6 +167,30 @@ test("un mensaje grabado y vuelto a emitir no aparece otra vez", () => {
   again[15] = 9; b.receive(reseal(again)); assert.equal(b.inbox.length, 41, "intentos imposibles");
 });
 
+test("quien no tiene la clave no puede borrar la memoria contra repeticiones", () => {
+  const net = new Net(2, []); net.run(12); const b = net.nodes[1], old = capture(net, 0, "todo despejado"); b.receive(old); assert.equal(b.inbox.length, 1);
+  const flood = () => { for (let i = 0; i < 60; i++) { const f = Buffer.from(old); f.writeUInt32LE(0x9000 + i, 5); f[14] ^= 0x55; b.receive(reseal(f)); net.run(0.1); } };
+  flood(); assert.ok(b.names()[0x1000], "el nodo verificado sigue en la lista"); b.receive(old); const again = Buffer.from(old); again[15] = 1; b.receive(reseal(again)); assert.equal(b.inbox.length, 1);
+  const next = capture(net, 0, "seguimos"); b.receive(next); assert.equal(b.inbox.length, 2, "lo nuevo si entra"); flood(); b.receive(next); b.receive(old); assert.equal(b.inbox.length, 2);
+  b.cpu.call("T_Start"); b.receive(next); b.receive(old); assert.equal(b.inbox.length, 2, "tampoco al salir de la mensajeria y volver");
+});
+
+test("los mensajes desordenados entran una vez cada uno", () => {
+  const net = new Net(2, []); net.run(12); const b = net.nodes[1], f = Array.from({ length: 10 }, (_, i) => { const x = capture(net, 0, "m" + i); net.run(60); return x; });
+  for (const i of [3, 0, 9, 1, 2, 8, 5, 4, 7, 6]) b.receive(f[i]); assert.equal(b.inbox.length, 10); for (const x of f) b.receive(x); assert.equal(b.inbox.length, 10);
+});
+
+test("con la lista llena de nodos verificados, los demas se siguen leyendo", () => {
+  const both = [{ name: "Test", key: KEY }, { name: "Abierto" }], net = new Net(15, [], { nodes: Array.from({ length: 15 }, () => ({ channels: both })) }); net.run(12); const b = net.nodes[14];
+  for (let i = 0; i < 12; i++) b.receive(capture(net, i, "f" + i)); assert.equal(Object.keys(b.names()).length, 12);
+  net.nodes[13].send("abierto", ALL, 1); net.run(5); const f = net.nodes[13].sent.findLast((x) => x.includes("abierto")); assert.ok(f); b.receive(f); assert.equal(b.inbox.at(-1).text, "abierto"); assert.ok(!b.names()[0x100d]);
+  b.receive(capture(net, 12, "firmado")); assert.equal(b.inbox.at(-1).text, "firmado"); assert.ok(b.names()[0x100c], "otro verificado si ocupa sitio");
+});
+
+test("al volver a entrar, lo que quedo pendiente se da por fallido", () => {
+  const net = new Net(1, []); net.run(12); const a = net.nodes[0], id = a.send("hay alguien?", 0x1001); net.run(2); assert.equal(a.status[id], undefined); a.cpu.call("T_Start"); assert.equal(a.status[id], FAIL);
+});
+
 test("no se puede falsificar una confirmacion", () => {
   const net = new Net(2, []); net.run(12); const a = net.nodes[0];
   const id = a.send("me recibes?", 0x1001); net.run(3); const f = Buffer.alloc(96); f[0] = 16 + 11 + 4; f.writeUInt32LE(0x1000, 1); f.writeUInt32LE(0x1001, 5); f.writeUInt32LE(99999, 9); f[13] = 0x63; f[14] = a.sent.at(-1)[14];

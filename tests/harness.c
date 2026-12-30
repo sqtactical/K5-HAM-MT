@@ -12,6 +12,7 @@ uint8_t gBuffer[256];
 
 __attribute__((naked, noinline)) bool MESH_HAL_Busy(void) { __asm volatile("svc 1\n bx lr"); }
 __attribute__((naked, noinline)) void MESH_HAL_Send(const uint8_t *f __attribute__((unused)), uint8_t len __attribute__((unused))) { __asm volatile("svc 2\n bx lr"); }
+__attribute__((naked, noinline)) uint32_t MESH_HAL_Now(void) { __asm volatile("svc 5\n bx lr"); }
 __attribute__((naked, noinline)) static void trap_text(uint32_t meta __attribute__((unused)), uint32_t from __attribute__((unused)), const char *t __attribute__((unused))) { __asm volatile("svc 3\n bx lr"); }
 __attribute__((naked, noinline)) static void trap_status(uint32_t id __attribute__((unused)), uint32_t st __attribute__((unused))) { __asm volatile("svc 4\n bx lr"); }
 

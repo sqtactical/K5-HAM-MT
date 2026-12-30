@@ -26,7 +26,7 @@ class Ham extends Radio {
   typeCall(s) { for (const ch of s) { if (/\d/.test(ch)) this.key(+ch, true); else this.type(ch.toLowerCase()); this.pause(); } }
 }
 // como ve una radio a otra
-const nameOf = (r, other) => { for (let i = 0; i < 12; i++) { const n = Buffer.from(r.cpu.bytes(r.cpu.sym.gMeshNodes + i * 28, 28)); if (n.readUInt32LE(0) === other.eeprom.readUInt32LE(0x1c04)) return n.toString("latin1", 8, 20).split("\0")[0]; } };
+const nameOf = (r, other) => { for (let i = 0; i < 12; i++) { const n = Buffer.from(r.cpu.bytes(r.cpu.sym.gMeshNodes + i * 32, 32)); if (n.readUInt32LE(0) === other.eeprom.readUInt32LE(0x1c04)) return n.toString("latin1", 8, 20).split("\0")[0]; } };
 const plainChannels = [{ name: "Publico" }];
 // pone en fila radios HAM (h) y normales (n): cada una solo oye a sus vecinas
 const chain = (kinds) => { const net = new Net(kinds.length, [...kinds].slice(1).map((_, i) => [i, i + 1]), { nodes: [...kinds].map((k, i) => (k === "h" ? { elf: hamCore, channels: plainChannels, call: "EA1AB" + "CDEFGH"[i], ssid: 0 } : { channels: plainChannels })) }); net.run(90); return net; };
@@ -60,6 +60,15 @@ test("HAM: se identifica al menos cada 10 minutos", () => {
   const net = new Net(1, [], { nodes: [{ elf: hamCore, channels: plainChannels, call: "EA1ABC", ssid: 7 }] }); net.run(3700);
   const t = net.log.filter((x) => x.frame.includes("EA1ABC-7")).map((x) => x.t / 100); assert.ok(t.length >= 6);
   for (let i = 1; i < t.length; i++) assert.ok(t[i] - t[i - 1] <= 600, `${t[i] - t[i - 1]} s`);
+});
+
+test("HAM: con la cola siempre llena tambien se identifica a tiempo", () => {
+  for (const bps of [150, 1200]) {
+    const net = new Net(1, [], { bps, nodes: [{ elf: hamCore, channels: plainChannels, call: "EA1ABC", ssid: 7 }] }), n = net.nodes[0]; let full = 0;
+    for (let i = 0; i < 1300; i++) { if (n.send("x".repeat(48), 0x7777) === 0) full++; net.run(2); }
+    const t = net.log.filter((x) => x.frame.includes("EA1ABC-7")).map((x) => x.t / 100); assert.ok(full > 500, "la cola estaba llena"); assert.ok(t.length >= 5 && 2600 - t.at(-1) <= 600);
+    for (let i = 1; i < t.length; i++) assert.ok(t[i] - t[i - 1] <= 600, `${bps}: ${t[i] - t[i - 1]} s`);
+  }
 });
 
 test("HAM: sin indicativo no transmite nada; al escribir, primero lo pide", () => {

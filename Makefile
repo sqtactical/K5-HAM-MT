@@ -258,7 +258,7 @@ else
 endif
 
 ifeq ($(ENABLE_LTO),1)
-	CFLAGS += -flto=2
+	CFLAGS += -flto=2 -flto-partition=one
 else
 	# We get most of the space savings if LTO creates problems
 	CFLAGS += -ffunction-sections -fdata-sections
@@ -420,6 +420,11 @@ endif
 
 # Use newlib-nano instead of newlib
 LDFLAGS += --specs=nano.specs
+
+ifeq ($(ENABLE_LTO),1)
+	# all in one partition: about 500 bytes smaller
+	LDFLAGS += -flto-partition=one
+endif
 
 ifeq ($(ENABLE_LTO),0)
 	# Throw away unneeded func/data sections like LTO does

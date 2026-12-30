@@ -51,6 +51,35 @@ test("enviar y recibir de radio a radio, pasando por los registros del modem", (
   a.draw("1. Chat"); b.draw("2. Chat con un privado");
 });
 
+// dos radios con un canal cifrado (1) y otro abierto (2)
+const pair = () => [3, 9].map((seed) => { const r = new Radio(undefined, seed); r.enter(); r.eeprom[0x1c2c] = 3; r.eeprom.fill(7, 0x1c30, 0x1c50); r.eeprom.fill(0, 0x1c50, 0x1c80); r.eeprom.write("Abierto", 0x1c50, "latin1"); r.eeprom[0x1c5c] = 1; r.enter(); return r; });
+const ui = (r) => r.cpu.bytes(r.cpu.sym.gMeshUi, 2);
+const write = (r, s) => { r.key(K.MENU); r.type(s); r.pause(); r.key(K.MENU); };
+test("un mensaje de otro canal avisa, pero nunca cambia el canal en que se escribe", () => {
+  const [a, b] = pair(); a.run(20, [b]); const calm = a.draw(); b.key(K.UP); write(b, "hola"); b.run(8, [a]);
+  assert.equal(a.messages.at(-1).text, "hola"); assert.equal(a.messages.at(-1).ch, 1); assert.equal(ui(a)[1], 0, "sigue en el cifrado"); assert.notDeepEqual(a.draw("1b. Aviso de otro canal"), calm);
+  write(a, "secreto"); assert.equal(a.messages.at(-1).ch, 0); a.run(8, [b]); assert.equal(b.messages.at(-1).ch, 0); assert.ok(a.beeps > 0);
+  a.key(K.UP); a.draw(); assert.equal(ui(a)[1], 1); a.key(K.DOWN); assert.deepEqual(a.draw().subarray(64, 128), calm.subarray(64, 128), "visto el mensaje, se quita el aviso");
+});
+
+test("un borrador no sale por un canal distinto de aquel en que se empezo", () => {
+  const [a, b] = pair(); a.run(20, [b]); a.key(K.MENU); a.type("clave 7"); a.pause(); a.key(K.EXIT); a.key(K.UP); assert.equal(ui(a)[1], 1);
+  a.key(K.MENU); assert.equal(ui(a)[1], 0, "vuelve al canal del borrador"); assert.equal(a.text, "clave 7"); a.key(K.MENU); assert.equal(a.messages.at(-1).ch, 0);
+  a.key(K.UP); a.key(K.MENU); assert.equal(ui(a)[1], 1, "sin borrador, el canal elegido"); a.draw("3b. Escribir sin cifrar"); a.key(K.EXIT);
+  // desde la lista de nodos, igual
+  a.key(K.DOWN); a.key(K.MENU); a.type("otro"); a.pause(); a.key(K.EXIT); a.key(K.UP); a.key(K.STAR); a.key(K.DOWN); a.key(K.MENU); assert.equal(ui(a)[1], 0);
+});
+
+test("no transmite encima de quien habla: espera hasta 5 minutos y avisa", () => {
+  const [a] = pair(); a.run(60); let sent = 0; const w = a.write.bind(a); a.write = (r, v) => { if (r === 0x59 && v & 0x800) sent++; w(r, v); };
+  const lost = a.cpu.bytes(a.cpu.sym.g_SquelchLost, 1), calm = a.draw(); lost[0] = 1; write(a, "hola"); a.run(5); const before = a.draw(); a.run(10); assert.notDeepEqual(a.draw("1c. Canal ocupado"), before); a.run(200); assert.equal(sent, 0);
+  lost[0] = 0; a.run(3); assert.ok(sent > 0, "sale al quedar libre"); sent = 0; a.run(60); sent = 0; lost[0] = 1; write(a, "otra"); a.run(290); assert.equal(sent, 0); a.run(20); assert.ok(sent > 0, "una interferencia fija no bloquea para siempre"); assert.ok(calm);
+});
+
+test("salir con un mensaje pendiente: al volver sale como fallido", () => {
+  const [a] = pair(); a.run(20); write(a, "hola"); a.run(1); assert.equal(a.messages.at(-1).status, 1); a.key(K.EXIT); a.enter(); assert.equal(a.messages.at(-1).status, 3);
+});
+
 test("tramas de todos los tamanos, cortadas y ruido: el receptor siempre se recupera", () => {
   const a = new Radio(undefined, 3), b = new Radio(undefined, 9); a.cpu.call("T_Enter"); b.cpu.call("T_Enter"); a.run(8, [b]);
   for (let n = 1; n <= 48; n += 1) {
@@ -137,8 +166,8 @@ test("pantallas: texto largo, bytes raros y listas llenas sin salirse de memoria
   const r = new Radio(undefined, 4); r.cpu.call("T_Enter"); r.key(K.MENU); r.type("hola, llego k"); const f1 = r.draw("3. Escribiendo");
   r.pause(); assert.ok(ink(r.draw()) < ink(f1), "el pop-up desaparece al fijar la letra");
   r.key(K.STAR, true); r.draw("4. Chuleta de letras"); r.key(K.EXIT); r.key(K.F, true); r.type("espa\xf1a \xf1"); r.draw("6. Tecla 6 con enye");
-  const nodes = r.cpu.bytes(r.cpu.sym.gMeshNodes, 12 * 28);
-  for (let i = 0; i < 12; i++) { const n = Buffer.alloc(24); n.writeUInt32LE(0xfffffff0 + i, 0); for (let j = 8; j < 19; j++) n[j] = 0x80 + i * 9 + j; n[20] = i % 3; n[21] = i % 8; n.writeInt16LE(-110, 22); nodes.set(n, i * 28); }
+  const nodes = r.cpu.bytes(r.cpu.sym.gMeshNodes, 12 * 32);
+  for (let i = 0; i < 12; i++) { const n = Buffer.alloc(24); n.writeUInt32LE(0xfffffff0 + i, 0); for (let j = 8; j < 19; j++) n[j] = 0x80 + i * 9 + j; n[20] = i % 3; n[21] = i % 8; n.writeInt16LE(-110, 22); nodes.set(n, i * 32); }
   r.key(K.EXIT); r.key(K.STAR); for (let i = 0; i < 14; i++) { r.key(K.DOWN); r.draw(); }
   const msgs = r.cpu.sym.gMeshMessages; r.cpu.bytes(r.cpu.sym.gMeshMessageCount, 1)[0] = 12;
   for (let i = 0; i < 12; i++) { const m = Buffer.alloc(68, 0xe0 + i); m.writeUInt32LE(0xfffffff0 + i, 4); m[12] = 0; m[13] = 0; m[15] = 1; m[64] = 0; r.cpu.bytes(msgs + i * 68, 68).set(m); }

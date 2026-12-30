@@ -108,7 +108,7 @@ def main():
                     "-fno-delete-null-pointer-checks", "-std=c11",
                     "-DPRINTF_INCLUDE_CONFIG_H",
                     f'-DAUTHOR_STRING="{author}"', f'-DVERSION_STRING="{a.version}"']
-    cflags += ["-flto"] if lto else ["-ffunction-sections", "-fdata-sections"]
+    cflags += ["-flto", "-flto-partition=one"] if lto else ["-ffunction-sections", "-fdata-sections"]
     cflags += [f"-D{d}" for d in defs]
     inc = ["-I.", "-Iexternal/CMSIS_5/CMSIS/Core/Include",
            "-Iexternal/CMSIS_5/Device/ARM/ARMCM0/Include"]

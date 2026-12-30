@@ -99,6 +99,9 @@ typedef struct {
 	bool     dropdown;                  // lista desplegable abierta sobre los ajustes
 	uint8_t  option;                    // su fila
 	bool     tx_blocked;                // la radio no permite transmitir aqui
+	uint8_t  draft;                     // canal en el que se empezo el borrador
+	uint8_t  unread;                    // canales con mensajes sin ver, un bit por canal
+	uint16_t busy;                      // ticks seguidos con el canal ocupado
 } MeshUi;
 
 extern MeshUi       gMeshUi;
@@ -108,6 +111,7 @@ extern uint8_t      gMeshMessageCount;
 extern const char *const gMeshKeys[10];
 extern const MeshMenuItem gMeshMenu[MESH_SET_COUNT];
 
+enum { MESH_BUSY_WARN = 1000, MESH_BUSY_MAX = 30000 };   // 10 s y 5 min
 enum { MESH_KEY_TIMEOUT = 100, MESH_PHRASE_LEN = 32, MESH_PHRASE_ROUNDS = 2000 };
 
 bool MESHAPP_IsActive(void);

@@ -95,8 +95,8 @@ static uint8_t  rx_len;
 static bool     rx_active;
 static uint16_t rx_timer;
 static int16_t  rx_rssi;
-static uint16_t busy_ticks;
 static bool     beep_pending;
+extern volatile uint32_t gGlobalSysTickCounter;    // scheduler.c
 #ifdef ENABLE_HAM
 static bool     has_call;              // sin indicativo no se transmite nada
 #endif
@@ -325,8 +325,13 @@ bool MESH_HAL_Busy(void)
 {
 	if (rx_active)
 		return true;
-	// Una portadora de mas de 10 s sin datos es interferencia: no puede bloquear la malla
-	return gEeprom.SQUELCH_LEVEL > 0 && g_SquelchLost && busy_ticks < 1000;
+	// Puede ser alguien hablando: se espera. Tras 5 minutos seguidos es interferencia
+	return gEeprom.SQUELCH_LEVEL > 0 && g_SquelchLost && gMeshUi.busy < MESH_BUSY_MAX;
+}
+
+uint32_t MESH_HAL_Now(void)
+{
+	return gGlobalSysTickCounter;
 }
 
 void MESH_HAL_Send(const uint8_t *data, uint8_t len)
@@ -391,7 +396,7 @@ void MESH_HAL_Send(const uint8_t *data, uint8_t len)
 	RADIO_SetVfoState(VFO_STATE_NORMAL);
 	gMuteMic      = false;
 	g_SquelchLost = false;
-	busy_ticks    = 0;
+	gMeshUi.busy  = 0;
 }
 
 // ---------------------------------------------------------------- entrar y salir
@@ -447,7 +452,6 @@ void MESHAPP_Enter(void)
 	gMeshUi.key = 0xFF;
 	while (gMeshUi.channel < MESH_CHANNELS - 1 && !(gMesh.ch[gMeshUi.channel].flags & MESH_CH_ENABLED))
 		gMeshUi.channel++;
-	busy_ticks   = 0;
 	beep_pending = false;
 
 	GUI_SelectNextDisplay(DISPLAY_MESH);
@@ -489,10 +493,11 @@ void MESH_OnText(uint8_t channel, uint32_t from, bool direct, uint8_t hops, cons
 	m->hops    = hops;
 	strncpy(m->text, text, MESH_TEXT_MAX);
 
-	if (gMeshUi.screen == MESH_SCR_CHAT) {
-		gMeshUi.channel = channel;
-		gMeshUi.scroll  = 0;
-	}
+	// nunca se cambia de canal solo: lo siguiente que se escriba podria salir sin cifrar
+	if (channel == gMeshUi.channel)
+		gMeshUi.scroll = 0;
+	else
+		gMeshUi.unread |= 1u << channel;
 	beep_pending = (gMeshSettings.flags & MESH_FLAG_BEEP) != 0;
 	BACKLIGHT_TurnOn();
 	gUpdateDisplay = true;
@@ -529,10 +534,12 @@ void MESHAPP_TimeSlice10ms(void)
 	if (rx_active && --rx_timer == 0)
 		MESHAPP_EnableRx();                // sync falso o trama cortada
 
-	if (!g_SquelchLost)
-		busy_ticks = 0;
-	else if (busy_ticks < 0xFFFF)
-		busy_ticks++;
+	if (!g_SquelchLost || gEeprom.SQUELCH_LEVEL == 0) {
+		if (gMeshUi.busy >= MESH_BUSY_WARN)
+			gUpdateDisplay = true;
+		gMeshUi.busy = 0;
+	} else if (gMeshUi.busy < MESH_BUSY_MAX && ++gMeshUi.busy == MESH_BUSY_WARN)
+		gUpdateDisplay = true;
 
 	if (gMeshUi.key != 0xFF) {
 		if (--gMeshUi.timer == 0) {
@@ -644,6 +651,14 @@ static void write_to(uint32_t to)
 		return;
 	}
 #endif
+	// un borrador solo sigue en el canal donde se empezo
+	MeshUi *u = &gMeshUi;
+	if (gMesh.ch[u->draft].flags & MESH_CH_ENABLED) {
+		if (u->text[0])
+			u->channel = u->draft;
+	} else
+		u->text[0] = 0;
+	u->draft = u->channel;
 	open_editor(to);
 }
 

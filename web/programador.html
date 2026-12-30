@@ -182,7 +182,8 @@ const UVK5 = (() => {
     // Escribe solo lo que cambia y lo relee. before es lo que se leyo al principio.
     async writeChanges(before, after, progress = () => {}) {
       const list = changed(before, after);
-      for (const [a, n] of list) if (!same(await this.readBlock(a, n), before.subarray(a, a + n))) throw new Error("La radio ha cambiado desde que la leíste. Vuelve a leerla antes de escribir.");
+      // lo que ya tiene el valor nuevo se quedo escrito en un intento anterior que se corto
+      for (const [a, n] of list) { const now = await this.readBlock(a, n); for (let i = 0; i < n; i += 8) if (![before, after].some((e) => same(now.subarray(i, i + 8), e.subarray(a + i, a + i + 8)))) throw new Error("La radio ha cambiado desde que la leíste. Vuelve a leerla antes de escribir."); }
       let done = 0;
       for (const [a, n] of list) {
         await this.writeBlock(a, after.subarray(a, a + n));

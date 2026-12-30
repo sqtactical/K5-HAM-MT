@@ -23,10 +23,10 @@ enum { NET_MARK = 0 };
 enum { PORT_TEXT = 1, PORT_NODEINFO = 4, PORT_ROUTING = 5 };
 
 // La portadora sigue unos 250 ms tras los datos: antes de eso el emisor no puede oir nada
-enum { MAX_TRIES = 3, QUEUE_LEN = 5, SEEN_LEN = 32, TAIL_TICKS = 32, REPLAY_WINDOW = 32 };
+enum { MAX_TRIES = 3, QUEUE_LEN = 6, SEEN_LEN = 32, TAIL_TICKS = 32, REPLAY_WINDOW = 32 };
 
 #ifdef ENABLE_HAM
-	#define NODEINFO_PERIOD (510u * 100u)       // con el margen al azar, siempre menos de 10 minutos
+	#define NODEINFO_PERIOD (480u * 100u)       // con el margen al azar y la cola, siempre menos de 10 minutos
 #else
 	#define NODEINFO_PERIOD (15u * 60u * 100u)
 #endif
@@ -53,12 +53,12 @@ MeshConfig gMesh;
 MeshNode   gMeshNodes[MESH_NODES];
 uint32_t   gMeshTicks;
 
-static TxSlot   queue[QUEUE_LEN];
+static TxSlot   queue[QUEUE_LEN];     // el 0 es solo para presentarse: asi una cola llena no lo impide
 static Seen     seen[SEEN_LEN];
 static uint8_t  seen_next;
 static uint32_t next_id;
 static uint32_t rng;
-static uint32_t nodeinfo_hold;
+static uint32_t nodeinfo_due;
 static uint32_t nodeinfo_sent;
 
 // ---------------------------------------------------------------- utilidades
@@ -187,15 +187,33 @@ MeshNode *MESH_FindNode(uint32_t id)
 	return 0;
 }
 
-static MeshNode *touch_node(uint32_t id, uint8_t hops, int16_t rssi, bool *is_new)
+#ifdef ENABLE_HAM
+	#define VERIFIED(n) false
+#else
+	#define VERIFIED(n) ((n)->signed_id != 0)
+#endif
+
+// Devuelve 0 si no cabe: quien no ha firmado nada no puede echar a quien si
+static MeshNode *touch_node(uint32_t id, uint8_t hops, int16_t rssi, bool is_signed, bool *is_new)
 {
 	MeshNode *n = MESH_FindNode(id);
-	*is_new = (n == 0);
+	*is_new = false;
 	if (!n) {	// ocupa un hueco libre, o el del nodo que lleva mas tiempo callado
-		n = &gMeshNodes[0];
-		for (unsigned int i = 1; i < MESH_NODES && n->id; i++)
-			if (gMeshNodes[i].id == 0 || gMeshNodes[i].last_seen < n->last_seen)
-				n = &gMeshNodes[i];
+		for (unsigned int i = 0; i < MESH_NODES; i++) {
+			MeshNode *m = &gMeshNodes[i];
+			if (m->id == 0) {
+				n = m;
+				break;
+			}
+			if (VERIFIED(m) && (!is_signed || (n && !VERIFIED(n))))
+				continue;
+			if (!n || (VERIFIED(n) && !VERIFIED(m)) || m->last_seen < n->last_seen)
+				n = m;
+		}
+		(void)is_signed;
+		if (!n)
+			return 0;
+		*is_new = true;
 		memset(n, 0, sizeof(*n));
 		n->id = id;
 	}
@@ -209,7 +227,7 @@ static MeshNode *touch_node(uint32_t id, uint8_t hops, int16_t rssi, bool *is_ne
 
 static TxSlot *alloc_slot(void)
 {
-	for (unsigned int i = 0; i < QUEUE_LEN; i++)
+	for (unsigned int i = 1; i < QUEUE_LEN; i++)
 		if (queue[i].state == TX_FREE)
 			return &queue[i];
 	return 0;
@@ -237,7 +255,7 @@ static void finish(TxSlot *s, MeshStatus status)
 static TxSlot *originate(TxKind kind, uint8_t channel, uint32_t to, const uint8_t *content, uint8_t len, bool want_ack)
 {
 	const MeshChannel *c = &gMesh.ch[channel];
-	TxSlot *s = alloc_slot();
+	TxSlot *s = content[1] != PORT_NODEINFO ? alloc_slot() : queue[0].state == TX_FREE ? &queue[0] : 0;
 	if (!s)
 		return 0;
 
@@ -309,7 +327,7 @@ uint8_t MESH_OwnName(char out[MESH_NODE_NAME + 1])
 	return n;
 }
 
-static void send_nodeinfo(void)
+static bool send_nodeinfo(void)
 {
 	char    name[MESH_NODE_NAME + 1];
 	uint8_t data[4 + 2 + MESH_NODE_NAME + 2];
@@ -323,20 +341,20 @@ static void send_nodeinfo(void)
 	// se anuncia por el primer canal activo
 	for (unsigned int i = 0; i < MESH_CHANNELS; i++)
 		if (gMesh.ch[i].flags & MESH_CH_ENABLED) {
-			if (originate(TX_OWN, i, MESH_BROADCAST, data, 8 + n, false))
-				nodeinfo_sent = gMeshTicks;
-			return;
+			if (!originate(TX_OWN, i, MESH_BROADCAST, data, 8 + n, false))
+				break;
+			nodeinfo_sent = gMeshTicks;
+			return true;
 		}
+	return false;
 }
 
 #ifdef ENABLE_HAM
 void MESH_Announce(void)
 {
 	// una presentacion en cola llevaria el nombre anterior
-	for (unsigned int i = 0; i < QUEUE_LEN; i++)
-		if (queue[i].kind == TX_OWN && !queue[i].report)
-			queue[i].state = TX_FREE;
-	nodeinfo_hold = 200;
+	queue[0].state = TX_FREE;
+	nodeinfo_due = gMeshTicks + 200;
 }
 #endif
 
@@ -363,12 +381,10 @@ static void transmit(TxSlot *s)
 
 void MESH_Tick(void)
 {
-	gMeshTicks++;
+	gMeshTicks = MESH_HAL_Now();
 
-	if (--nodeinfo_hold == 0) {
-		nodeinfo_hold = NODEINFO_PERIOD + random_below(NODEINFO_PERIOD / 8);
-		send_nodeinfo();
-	}
+	if ((int32_t)(gMeshTicks - nodeinfo_due) >= 0)
+		nodeinfo_due = gMeshTicks + (send_nodeinfo() ? NODEINFO_PERIOD + random_below(NODEINFO_PERIOD / 8) : 300);
 
 	TxSlot *ready = 0;
 	for (unsigned int i = 0; i < QUEUE_LEN; i++) {
@@ -560,10 +576,21 @@ void MESH_Receive(const uint8_t *frame, uint8_t len, int16_t rssi)
 	const bool is_signed = ch >= 0 && (gMesh.ch[ch].flags & MESH_CH_ENCRYPTED);
 #endif
 	MeshNode *n = MESH_FindNode(from);
-	if (is_signed && n && id + REPLAY_WINDOW < n->signed_id)
-		return;                                // grabado hace tiempo y vuelto a emitir
+#ifndef ENABLE_HAM
+	bool replayed = false;
+	if (is_signed && n && id <= n->signed_id) {
+		const uint32_t age = n->signed_id - id;
+		if (age >= REPLAY_WINDOW)
+			return;                            // grabado hace tiempo y vuelto a emitir
+		replayed = (n->signed_seen >> age) & 1;
+	}
+#endif
 
 	const SeenResult fresh = check_seen(from, id, f[F_HASH], f[F_TRY]);
+#ifndef ENABLE_HAM
+	if (replayed && fresh == SEEN_NEW)
+		return;                                // ya se leyo, aunque otro trafico lo haya sacado de la lista
+#endif
 	if (fresh == SEEN_DUP) {	// otro ya lo ha reenviado: si no soy ROUTER, me ahorro hacerlo yo
 		if (gMesh.role != MESH_ROUTER && (s = find_slot(TX_RELAY, from, id, f[F_HASH])) != 0)
 			s->state = TX_FREE;
@@ -572,9 +599,17 @@ void MESH_Receive(const uint8_t *frame, uint8_t len, int16_t rssi)
 
 	bool is_new;
 	const uint8_t hops = hop_start - hop_limit;
-	n = touch_node(from, hops, rssi, &is_new);
-	if (is_signed && id > n->signed_id)
-		n->signed_id = id;
+	n = touch_node(from, hops, rssi, is_signed, &is_new);
+#ifndef ENABLE_HAM
+	if (is_signed) {	// un nodo firmado siempre tiene sitio
+		if (id > n->signed_id) {
+			const uint32_t step = id - n->signed_id;
+			n->signed_seen = step < REPLAY_WINDOW ? n->signed_seen << step : 0;
+			n->signed_id   = id;
+		}
+		n->signed_seen |= 1u << (n->signed_id - id);
+	}
+#endif
 
 	if (to == gMesh.node_id || to == MESH_BROADCAST) {
 		if (ch >= 0) {
@@ -589,7 +624,8 @@ void MESH_Receive(const uint8_t *frame, uint8_t len, int16_t rssi)
 					send_ack(ch, from, id);
 				break;
 			case PORT_NODEINFO:
-				handle_nodeinfo(n, &data[4], plen);
+				if (n)
+					handle_nodeinfo(n, &data[4], plen);
 				break;
 			case PORT_ROUTING:
 				if (to == gMesh.node_id && plen == 2 && clen >= 11 && data[6] == 0x35 &&
@@ -605,19 +641,22 @@ void MESH_Receive(const uint8_t *frame, uint8_t len, int16_t rssi)
 		relay(f, rssi);
 
 	// Si aparece alguien nuevo, me presento pronto en vez de esperar al periodo normal
-	if (is_new && gMeshTicks - nodeinfo_sent > 3000 && nodeinfo_hold > 2000)
-		nodeinfo_hold = 300 + random_below(1500);
+	if (is_new && gMeshTicks - nodeinfo_sent > 3000 && nodeinfo_due - gMeshTicks > 2000)
+		nodeinfo_due = gMeshTicks + 300 + random_below(1500);
 	MESH_OnNodesChanged();
 }
 
+// Los nodos se conservan: con ellos se detectan los mensajes repetidos
 void MESH_Start(void)
 {
-	memset(queue, 0, sizeof(queue));
+	for (unsigned int i = 0; i < QUEUE_LEN; i++)
+		if (queue[i].state != TX_FREE)
+			finish(&queue[i], MESH_ST_FAIL);   // lo pendiente de la sesion anterior ya no se reintenta
 	memset(seen, 0, sizeof(seen));
-	memset(gMeshNodes, 0, sizeof(gMeshNodes));
 	seen_next = 0;
 	next_id = gMesh.first_packet_id;
 	rng = gMesh.seed | 1u;
+	gMeshTicks    = MESH_HAL_Now();
 	nodeinfo_sent = gMeshTicks - 3001;
-	nodeinfo_hold = 100 + random_below(400);
+	nodeinfo_due  = gMeshTicks + 100 + random_below(400);
 }

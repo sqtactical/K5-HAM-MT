@@ -92,11 +92,19 @@ static void draw_chat(void)
 	uint8_t nodes = 0;
 
 	title_channel();
+	gMeshUi.unread &= ~(1u << gMeshUi.channel);
 	for (unsigned int i = 0; i < MESH_NODES; i++)
 		nodes += gMeshNodes[i].id != 0;
 	if (gMeshUi.tx_blocked)
 		put_right(0, L("TX NO PERMITIDA", "TX NOT ALLOWED"));
-	else {
+	else if (gMeshUi.busy >= MESH_BUSY_WARN)
+		put_right(0, L("CANAL OCUPADO", "CHANNEL BUSY"));
+	else if (gMeshUi.unread) {
+		unsigned int c = 0;
+		while (!((gMeshUi.unread >> c++) & 1));
+		sprintf(s, L("MENSAJE EN %u", "MESSAGE IN %u"), c);
+		put_right(0, s);
+	} else {
 		sprintf(s, "%s %un", gMeshMenu[MESH_SET_ROLE].options[gMesh.role], nodes);
 		put_right(0, s);
 	}
@@ -203,7 +211,11 @@ static void draw_editor(void)
 	}
 	const uint8_t edit = gMeshUi.edit;
 	if (edit != MESH_ED_TEXT) {
-		const char *const titles[] = { gMeshMenu[MESH_SET_NAME].label, L("Nombre del canal", "Channel name"), L("Frecuencia MHz", "Frequency MHz"), L("Frase secreta", "Secret phrase") };
+		const char *const titles[] = { gMeshMenu[MESH_SET_NAME].label, L("Nombre del canal", "Channel name"), L("Frecuencia MHz", "Frequency MHz"),
+#ifndef ENABLE_HAM
+			L("Frase secreta", "Secret phrase")
+#endif
+		};
 		put_text(1, 0, titles[edit - 1]);
 		hline(6);
 	} else
@@ -217,6 +229,12 @@ static void draw_editor(void)
 		MESHAPP_NodeName(gMeshUi.to, name);
 		sprintf(s, L("Para:%s", "To:%s"), name);
 		put_text(1, TOP, s);
+#ifndef ENABLE_HAM
+		if (!(gMesh.ch[gMeshUi.channel].flags & MESH_CH_ENCRYPTED)) {
+			put_right(TOP, L("SIN CIFRAR", "NOT ENCRYPTED"));
+			invert(LCD_WIDTH - 3 - 4 * L(10, 13), TOP - 1, LCD_WIDTH - 2, TOP + 4);
+		}
+#endif
 	}
 
 	// con el cuadro de letras abierto solo cabe una linea: la que se esta escribiendo
@@ -240,7 +258,10 @@ static void draw_editor(void)
 	if (popup)
 		draw_popup();
 	put_text(1, 49, edit == MESH_ED_TEXT ? L("M:enviar *larga:letras", "M:send *long:letters") : edit == MESH_ED_FREQ ? L("M:guardar *:punto vacio:VFO", "M:save *:dot empty:VFO")
-		: edit == MESH_ED_CH_KEY ? L("M:guardar  vacia:sin cifrar", "M:save  empty:not encrypted") : L("M:guardar *larga:letras", "M:save *long:letters"));
+#ifndef ENABLE_HAM
+		: edit == MESH_ED_CH_KEY ? L("M:guardar  vacia:sin cifrar", "M:save  empty:not encrypted")
+#endif
+		: L("M:guardar *larga:letras", "M:save *long:letters"));
 }
 
 // ---------------------------------------------------------------- nodos y ajustes

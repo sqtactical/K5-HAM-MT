@@ -37,6 +37,7 @@ EEPROM_Config_t gEeprom;
 VFO_Info_t *gTxVfo, *gRxVfo, *gCurrentVfo;
 FUNCTION_Type_t gCurrentFunction;
 bool gTxAllowed = true;
+volatile uint32_t gGlobalSysTickCounter;
 uint8_t gReloads;
 char gInputBox[8];
 uint8_t gInputBoxIndex;
@@ -85,7 +86,6 @@ void APP_EndTransmission(bool r U) { RADIO_SetupRegisters(false); }
 #include "app/ham.h"
 #include "driver/keyboard.h"
 #include "ui/helper.h"
-volatile uint32_t gGlobalSysTickCounter;
 bool gEnableSpeaker;
 uint8_t gRequestSaveChannel;
 NAKED KEY_Code_t KEYBOARD_Poll(void) { SVC(16); }
@@ -112,7 +112,7 @@ __attribute__((used)) uint32_t T_CwToggle(void) { HAM_CwToggle(); return HAM_CwO
 #endif
 T T_Boot(uint32_t freq) { boot_freq = freq; RADIO_SelectVfos(); RADIO_InitInfo(gTxVfo, 0, freq); gEeprom.SQUELCH_LEVEL = 1; }
 T T_Enter(void) { MESHAPP_Enter(); }
-T T_Slice(void) { MESHAPP_TimeSlice10ms(); }
+T T_Slice(void) { gGlobalSysTickCounter++; MESHAPP_TimeSlice10ms(); }
 T T_Interrupt(uint32_t bits) { MESHAPP_HandleInterrupt(bits); }
 T T_Key(uint32_t k, uint32_t p, uint32_t h) { MESHAPP_ProcessKeys(k, p, h); }
 T T_Draw(void) { UI_DisplayMesh(); }

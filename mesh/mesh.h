@@ -76,12 +76,13 @@ typedef struct {
 
 typedef struct {
 	uint32_t id;                       // 0 = hueco libre
-	uint32_t last_seen;                // en ticks de 10 ms
+	uint32_t last_seen;                // en gMeshTicks
 	char     name[MESH_NODE_NAME + 1];
 	uint8_t  role;
 	uint8_t  hops;
 	int16_t  rssi;                     // solo valido si hops == 0
 	uint32_t signed_id;                // el mayor id visto con firma valida, contra repeticiones
+	uint32_t signed_seen;              // cuales de los 32 ultimos hasta ese: bit n = signed_id - n
 } MeshNode;
 
 extern MeshConfig gMesh;
@@ -100,6 +101,7 @@ uint8_t  MESH_OwnName(char out[MESH_NODE_NAME + 1]);        // devuelve la longi
 
 // Lo que debe aportar la plataforma
 bool MESH_HAL_Busy(void);
+uint32_t MESH_HAL_Now(void);            // reloj de 10 ms que no se para al transmitir
 void MESH_HAL_Send(const uint8_t *frame, uint8_t len);
 void MESH_OnText(uint8_t channel, uint32_t from, bool direct, uint8_t hops, const char *text);
 void MESH_OnStatus(uint32_t packet_id, MeshStatus status);

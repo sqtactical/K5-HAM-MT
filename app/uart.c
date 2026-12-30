@@ -233,7 +233,7 @@ static void CMD_051B(const uint8_t *pBuffer)
 	REPLY_051B_t      Reply;
 	bool              bLocked = false;
 
-	if (pCmd->Timestamp != Timestamp)
+	if (pCmd->Timestamp != Timestamp || pCmd->Size > sizeof(Reply.Data.Data))
 		return;
 
 	gSerialConfigCountDown_500ms = 12; // 6 sec

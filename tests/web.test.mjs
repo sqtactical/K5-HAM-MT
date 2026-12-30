@@ -67,6 +67,18 @@ test("no pisa una radio que ha cambiado desde la lectura", async () => {
   await assert.rejects(link.writeChanges(a, b), /ha cambiado/); assert.equal(radio[0x100], 0xff);
 });
 
+test("si el cable se corta a medias, se puede volver a escribir", async () => {
+  const radio = blank(), link = new W.Link(fakeRadio(radio)); await link.hello(); const a = await link.readAll(), b = a.slice(); b.fill(3, 0x100, 0x140); b.fill(4, 0x400, 0x440); b.fill(5, 0x800, 0x808);
+  const real = link.writeBlock.bind(link); let k = 0; link.writeBlock = async (at, d) => { if (++k === 2) { await real(at, d.subarray(0, 24)); throw new Error("cable"); } return real(at, d); };
+  await assert.rejects(link.writeChanges(a, b), /cable/); link.writeBlock = real; await link.writeChanges(a, b); assert.deepEqual(radio.subarray(0, 0x1e00), b.subarray(0, 0x1e00));
+  radio[0x101] = 9; await assert.rejects(link.writeChanges(a, b), /ha cambiado/, "lo que no es ni lo de antes ni lo nuevo se respeta");
+});
+
+test("una lectura de mas de 128 bytes se rechaza", async () => {
+  const radio = blank(), link = new W.Link(fakeRadio(radio)); await link.hello(); for (const n of [129, 200, 255]) await assert.rejects(link.readBlock(0, n), /no responde/);
+  assert.equal((await link.readBlock(0, 128)).length, 128);
+});
+
 test("el firmware entiende la configuracion de malla que escribe la web", () => {
   const e = blank(); W.initMesh(e, rnd); const m = W.getMesh(e), key = crypto.randomBytes(32);
   Object.assign(m, { name: "Ana\xf1", role: 2, hops: 5, modem: 2, power: 3, auto: true, beep: true, freq: 43392500 });
