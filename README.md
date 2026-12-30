@@ -11,7 +11,7 @@
 
 <p align="center"><a href="#descargar"><b>Descargar</b></a> · <a href="#instalar"><b>Instalar</b></a> · <a href="manual/manual.pdf"><b>Manual en PDF</b></a> · <a href="#configurador-web"><b>Configurador</b></a> · <a href="docs/guia.md"><b>Guía técnica</b></a></p>
 
-**K5 MESH convierte un Quansheng UV-K5 en un mensajero de texto sin cobertura, internet ni teléfono.** Las radios se pasan los mensajes unas a otras, al estilo de Meshtastic, y siguen siendo walkies.
+**K5 MESH convierte un Quansheng UV-K5 en un mensajero de texto sin cobertura, internet ni teléfono.** Las radios se pasan los mensajes unas a otras, al estilo de Meshtastic®, y siguen siendo walkies.
 
 > [!WARNING]
 > **Es experimental.** Los mensajes ya han funcionado entre dos UV-K5 V1 reales, pero la versión HAM y el reenvío entre tres radios solo se han probado en un emulador. Guarda una copia de seguridad antes de instalarlo. Solo vale para el UV-K5 **V1**: en una V2 o V3 puede dejar la radio inservible.
@@ -41,7 +41,7 @@ Ana y Luis están demasiado lejos para oírse. La radio de Eva, que está entre 
 
 Un mensaje «privado» va con la clave del canal: las demás radios no lo enseñan, pero no es secreto para quien tenga esa clave.
 
-No es compatible con LoRa ni con Meshtastic, porque el UV-K5 no tiene radio LoRa: solo se entiende con otros UV-K5 que lleven K5 MESH.
+No es compatible con LoRa ni con Meshtastic®, porque el UV-K5 no tiene radio LoRa: solo se entiende con otros UV-K5 que lleven K5 MESH.
 
 ## Descargar
 
@@ -151,3 +151,5 @@ Las frecuencias, la potencia y el cifrado dependen de tu país y de tu licencia.
 [AGPL-3.0](LICENSE), sin garantía: puedes usarlo, cambiarlo y compartirlo, y si distribuyes una versión modificada tienes que publicar su código con la misma licencia.
 
 Parte del [firmware de kamilsss655](https://github.com/kamilsss655/uv-k5-firmware-custom), que se apoya en el trabajo de DualTachyon, OneOfEleven, egzumer, fagci, joaquimorg y otros. Ese código heredado conserva su licencia [Apache 2.0](LICENSES/Apache-2.0.txt). Ver [CREDITOS.md](CREDITOS.md).
+
+<sub>Meshtastic® es una marca registrada de Meshtastic LLC. K5 MESH es un proyecto independiente: no está afiliado al proyecto Meshtastic ni a Quansheng, ni cuenta con su respaldo.</sub>

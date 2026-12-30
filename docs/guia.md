@@ -1,7 +1,8 @@
 # K5 MESH: guía técnica
 
-Mensajería de texto en malla, al estilo Meshtastic, para el Quansheng UV-K5 **V1** (procesador DP32G030).
-Parte del firmware de kamilsss655. No es compatible con LoRa ni con nodos Meshtastic.
+Mensajería de texto en malla, al estilo de Meshtastic®, para el Quansheng UV-K5 **V1** (procesador DP32G030).
+Parte del firmware de kamilsss655. No es compatible con LoRa ni con nodos Meshtastic®.
+Meshtastic® es una marca registrada de Meshtastic LLC. Este proyecto es independiente: no está afiliado a ellos ni cuenta con su respaldo.
 
 **Estado: experimental.** Los mensajes han funcionado entre dos UV-K5 V1 reales (bootloader 2.00.06). La versión HAM y el
 reenvío entre tres radios solo se han probado en el emulador.

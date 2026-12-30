@@ -25,4 +25,6 @@ The git history keeps the original commits and authors. Files from others that h
 
 ## Marcas · Trademarks
 
-Proyecto independiente, sin relación con Quansheng ni con Meshtastic. · An independent project, not affiliated with Quansheng or Meshtastic.
+Meshtastic® es una marca registrada de Meshtastic LLC. · Meshtastic® is a registered trademark of Meshtastic LLC.
+
+K5 MESH es un proyecto independiente: no está afiliado al proyecto Meshtastic ni a Quansheng, ni cuenta con su respaldo. No usa su código ni su logotipo. · K5 MESH is an independent project: it is not affiliated with or endorsed by the Meshtastic project or Quansheng. It uses neither their code nor their logo.
