@@ -32,6 +32,7 @@ de 4,8 kb/s (o 2,4, o 0,7) en la banda de la radio.
 
 - Con un SX126x solo valen los modos **FSK** de 700 b/s en adelante: 700, 1200, 2400, 4800 y 6300. FFSK 1200 y 2400 usan otra
   modulación y solo sirven entre radios. Con FSK 150 y 300, la radio mezcla los bits a su manera.
+- FSK 6300 ocupa un canal de 25 kHz, aunque el VFO esté en estrecho.
 - La desviación no está medida. El receptor del nodo debería abrirse a unos 12-20 kHz para empezar.
 
 Por confirmar con un nodo: el orden y la polaridad de los bits, y que el CRC del SX126x incluya el byte de longitud.

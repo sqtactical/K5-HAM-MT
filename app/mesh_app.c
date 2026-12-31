@@ -111,6 +111,7 @@ static bool     rx_active;
 static uint16_t rx_timer;
 static int16_t  rx_rssi;
 static bool     beep_pending;
+static uint16_t af_filters;            // REG_2B fuera de la malla
 extern volatile uint32_t gGlobalSysTickCounter;    // scheduler.c
 #ifdef ENABLE_HAM
 static bool     has_call;              // sin indicativo no se transmite nada
@@ -243,8 +244,18 @@ bool MESHAPP_AutoStart(void)
 
 // ---------------------------------------------------------------- modem
 
+static bool too_fast(void)
+{	// los bits alternos a mas de 4800 baudios pasan de 3 kHz, donde cortan los filtros de audio
+	return gMesh.bps > 4800;
+}
+
 static void configure_fsk(bool rx, mesh_len_t bytes)
 {
+	if (too_fast())                        // canal de 25 kHz, y 4,5 kHz de audio en vez de 3
+		BK4819_WriteRegister(BK4819_REG_43, 0x4928);
+	if (rx)                                // y sin los filtros de 300 Hz y 3 kHz ni la deenfasis
+		BK4819_WriteRegister(BK4819_REG_2B, af_filters | (too_fast() ? 7u << 8 : 0u));
+
 	// Tone2 activado, ganancia 96
 	BK4819_WriteRegister(BK4819_REG_70, (1u << 7) | (96u << 0));
 	BK4819_WriteRegister(BK4819_REG_72, modems[MESH_MODEM_ROW(gMeshSettings.modem)].reg72);
@@ -407,7 +418,7 @@ void MESH_HAL_Send(const uint8_t *data, mesh_len_t len)
 	BK4819_WriteRegister(BK4819_REG_51, 0);
 	BK4819_WriteRegister(BK4819_REG_40, (dev & 0xF000) |
 		(bw == BK4819_FILTER_BW_WIDE ? 1300 : bw == BK4819_FILTER_BW_NARROW ? 1200 : 850));
-	BK4819_WriteRegister(BK4819_REG_2B, (1u << 2) | (1u << 0));   // sin filtro de 300 Hz ni preenfasis
+	BK4819_WriteRegister(BK4819_REG_2B, (1u << 2) | (too_fast() << 1) | (1u << 0));   // sin filtro de 300 Hz ni preenfasis
 
 	configure_fsk(false, len);
 	SYSTEM_DelayMs(60);
@@ -484,6 +495,7 @@ void MESHAPP_Enter(void)
 
 	load_settings();
 	apply_settings();
+	af_filters = BK4819_ReadRegister(BK4819_REG_2B);
 
 	tune();
 
@@ -506,6 +518,7 @@ static void leave(void)
 	GUI_SelectNextDisplay(DISPLAY_MAIN);
 	BK4819_WriteRegister(BK4819_REG_70, 0);
 	BK4819_WriteRegister(BK4819_REG_58, 0);
+	BK4819_WriteRegister(BK4819_REG_2B, af_filters);
 	RADIO_ConfigureChannel(gEeprom.TX_VFO, VFO_CONFIGURE_RELOAD);
 	RADIO_SelectVfos();
 	RADIO_SetupRegisters(true);

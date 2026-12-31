@@ -157,6 +157,13 @@ test("canales desde la radio: crear, frase secreta, y hablar solo con quien la t
   a.eeprom[0x1c5c] = 3; a.eeprom.fill(7, 0x1c60, 0x1c80); a.cpu.call("T_Enter"); a.key(K.F); a.key(K.MENU); a.key(K.MENU); go(a, 2); a.draw(); a.key(K.MENU); a.key(1); a.key(K.MENU); assert.ok(a.eeprom.subarray(0x1c60, 0x1c80).every((x) => x === 7)); assert.equal(a.eeprom[0x1c5c], 3);
 });
 
+test("a mas de 4800 baudios se quitan los filtros de audio, y al salir vuelven", () => {
+  const tx = (r) => { const seen = [], w = r.write.bind(r); r.write = (a, v) => { if (a === 0x59 && v & 0x800) seen.push([r.reg[0x2b], r.reg[0x43]]); w(a, v); }; r.run(12); r.write = w; return seen[0]; };
+  for (const [modem, rx, sent, bw] of [[7, 0x4700, 7, 0x4928], [6, 0x4000, 5, 0x3628]]) {
+    const r = new Radio(undefined, 3, { modem }); r.enter(); r.key(K.EXIT); r.reg[0x2b] = 0x4000; r.reg[0x43] = 0x3628; r.cpu.call("T_Enter"); assert.equal(r.reg[0x2b], rx); assert.equal(r.reg[0x43], bw); assert.deepEqual(tx(r), [sent, bw]); assert.equal(r.reg[0x2b], rx, "tras transmitir"); r.key(K.EXIT); assert.equal(r.reg[0x2b], 0x4000, "al salir");
+  }
+});
+
 test("PTT no transmite, y el bloqueo de teclado se respeta", () => {
   const r = new Radio(); r.cpu.call("T_Enter"); r.key(K.PTT); assert.equal(r.out.length, 0);
   r.key(K.F, true); r.key(K.MENU); r.type("a"); assert.equal(r.text, ""); r.key(K.F, true); r.key(K.MENU); r.type("a"); assert.equal(r.text, "a");

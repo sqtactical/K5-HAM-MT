@@ -254,6 +254,13 @@ test("MT: el teclado se bloquea y desbloquea las veces que haga falta, tambien s
   r.key(K.STAR); r.key(K.F, true); assert.equal(writes(), true, "fuera del chat no bloquea");
 });
 
+test("MT: a mas de 4800 baudios se quitan los filtros de audio, y al salir vuelven", () => {
+  const tx = (r) => { const seen = [], w = r.write.bind(r); r.write = (a, v) => { if (a === 0x59 && v & 0x800) seen.push([r.reg[0x2b], r.reg[0x43]]); w(a, v); }; r.run(12); r.write = w; return seen[0]; };
+  for (const [modem, rx, sent, bw] of [[7, 0x4700, 7, 0x4928], [6, 0x4000, 5, 0x3628]]) {
+    const r = Mt.with("ea1abc", 3, { modem }); r.key(K.EXIT); r.reg[0x2b] = 0x4000; r.reg[0x43] = 0x3628; r.cpu.call("T_Enter"); assert.equal(r.reg[0x2b], rx); assert.equal(r.reg[0x43], bw); assert.deepEqual(tx(r), [sent, bw]); assert.equal(r.reg[0x2b], rx, "tras transmitir"); r.key(K.EXIT); assert.equal(r.reg[0x2b], 0x4000, "al salir");
+  }
+});
+
 test("MT: trazar una ruta no borra lo que se estaba escribiendo", () => { const r = Mt.with("ea1abc", 3), b = Mt.with("ea2xyz", 9); r.run(20, [b]); r.key(K.MENU); r.type("adg"); r.pause(); r.key(K.EXIT); r.key(K.STAR); r.key(K.DOWN); r.key(K.STAR); assert.equal(r.messages.at(-1).text, "(ruta)"); r.key(K.MENU); assert.equal(r.text.toLowerCase(), "adg"); });
 
 test("MT: un mensaje mas largo que la pantalla se lee entero desplazandose", () => {
