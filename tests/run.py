@@ -26,7 +26,7 @@ DEFS = ["-DENABLE_MESH", "-DENABLE_FMRADIO", "-DPRINTF_INCLUDE_CONFIG_H", '-DVER
 # la version con el protocolo de Meshtastic
 MT = ["-DENABLE_HAM", "-DENABLE_MT"]
 MT_APP = ["mesh/mt.c", *[f for f in HAM_APP if not f.startswith("mesh/")]]
-MT_DEFS = [d for d in DEFS if "FMRADIO" not in d] + MT
+MT_DEFS = [d.replace("v0.3", "v0.6") for d in DEFS if "FMRADIO" not in d] + MT
 
 # solo se enlaza lo que usa la prueba; el resto queda a cero
 POWER = ["tests/power_harness.c", "radio.c", "settings.c", "frequencies.c", "misc.c", "ui/main.c", "ui/helper.c", "bitmaps.c", "font.c", "external/printf/printf.c"]

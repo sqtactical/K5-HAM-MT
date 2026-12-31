@@ -1,10 +1,12 @@
 # Créditos y licencias · Credits and licences
 
-K5 MESH se publica con licencia [AGPL-3.0](LICENSE): los archivos nuevos, los cambios en los heredados y el conjunto. El código heredado conserva sus avisos y su licencia [Apache 2.0](LICENSES/Apache-2.0.txt).
+K5-HAM-MT se publica con licencia [AGPL-3.0](LICENSE): los archivos nuevos, los cambios en los heredados y el conjunto. El código heredado conserva sus avisos y su licencia [Apache 2.0](LICENSES/Apache-2.0.txt).
 
-K5 MESH is released under the [AGPL-3.0](LICENSE) licence: the new files, the changes to inherited ones and the work as a whole. The inherited code keeps its notices and its [Apache 2.0](LICENSES/Apache-2.0.txt) licence.
+K5-HAM-MT is released under the [AGPL-3.0](LICENSE) licence: the new files, the changes to inherited ones and the work as a whole. The inherited code keeps its notices and its [Apache 2.0](LICENSES/Apache-2.0.txt) licence.
 
 ## Firmware
+
+K5-HAM-MT es una variante de · K5-HAM-MT is a variant of [K5-MESH](https://github.com/sqtactical/K5-MESH).
 
 Con licencia Apache 2.0 salvo que se indique · Under Apache 2.0 unless stated otherwise:
 
@@ -18,13 +20,8 @@ Con licencia Apache 2.0 salvo que se indique · Under Apache 2.0 unless stated o
 El historial de git conserva los commits y los autores originales. Los archivos ajenos que se han cambiado llevan un aviso que empieza por «Modified 2026 for K5 MESH by sqtactical».
 The git history keeps the original commits and authors. Files from others that have been changed carry that notice.
 
-## Manual
-
-- Sigue la estructura del manual de · It follows the structure of the manual of [Chirptenna APRS](https://github.com/sqtactical/Chirptenna-APRS).
-- Letras · Fonts: Fira Sans y Fira Mono (SIL Open Font License 1.1); `K5Grande` y `K5Chica` salen de `font.c`.
-
 ## Marcas · Trademarks
 
 Meshtastic® es una marca registrada de Meshtastic LLC. · Meshtastic® is a registered trademark of Meshtastic LLC.
 
-K5 MESH es un proyecto independiente: no está afiliado al proyecto Meshtastic ni a Quansheng, ni cuenta con su respaldo. No usa su código ni su logotipo. · K5 MESH is an independent project: it is not affiliated with or endorsed by the Meshtastic project or Quansheng. It uses neither their code nor their logo.
+K5-HAM-MT es un proyecto independiente: no está afiliado al proyecto Meshtastic ni a Quansheng, ni cuenta con su respaldo. No usa su código ni su logotipo. · K5-HAM-MT is an independent project: it is not affiliated with or endorsed by the Meshtastic project or Quansheng. It uses neither their code nor their logo.

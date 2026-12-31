@@ -11,7 +11,7 @@ assignees: ""
 **Cómo repetirlo · Steps to reproduce**
 
 **Datos · Details**
-- Versión · Version (normal, HAM, -en):
+- Versión · Version (v0.6, v0.6-en):
 - Bootloader (2.x-4.x = V1):
 - Frecuencia, módem y potencia · Frequency, modem and power:
 

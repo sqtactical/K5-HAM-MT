@@ -19,10 +19,8 @@ jobs:
       - uses: carlosperate/arm-none-eabi-gcc-action@v1
         with:
           release: 10.3-2021.10
-      - run: python3 build.py
-      - run: python3 build.py --name ham ENABLE_HAM=1
-      - run: python3 build.py --name en ENABLE_ENGLISH=1
-      - run: python3 build.py --name ham-en ENABLE_HAM=1 ENABLE_ENGLISH=1
+      - run: python3 build.py --name mt --version v0.6 ENABLE_MT=1
+      - run: python3 build.py --name mt-en --version v0.6 ENABLE_MT=1 ENABLE_ENGLISH=1
       - run: python3 tests/run.py
       - uses: actions/upload-artifact@v4
         with:

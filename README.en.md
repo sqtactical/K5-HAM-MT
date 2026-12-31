@@ -1,181 +1,96 @@
-<p align="center"><img src="docs/social/social-preview-en.png" alt="K5 MESH: mesh messaging for the Quansheng UV-K5" width="100%"></p>
+<p align="center"><img src="docs/img/arranque.png" alt="Boot screen" width="420"></p>
+
+<h1 align="center">K5-HAM-MT</h1>
 
 <p align="center"><a href="README.md">Español</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/sqtactical/K5-MESH/actions/workflows/main.yml"><img src="https://img.shields.io/github/actions/workflow/status/sqtactical/K5-MESH/main.yml?branch=main&label=tests&color=1f6b3a" alt="tests"></a>
+  <a href="https://github.com/sqtactical/K5-HAM-MT/actions/workflows/main.yml"><img src="https://github.com/sqtactical/K5-HAM-MT/actions/workflows/main.yml/badge.svg?branch=main" alt="CI"></a>
   <img src="https://img.shields.io/badge/radio-UV--K5%20V1-15180f" alt="UV-K5 V1">
   <img src="https://img.shields.io/badge/status-experimental-b34a00" alt="experimental">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-AGPL--3.0-5d665f" alt="AGPL-3.0"></a>
 </p>
 
-<p align="center"><a href="#download"><b>Download</b></a> · <a href="#install"><b>Install</b></a> · <a href="manual/manual-en.pdf"><b>PDF manual</b></a> · <a href="#web-configurator"><b>Configurator</b></a> · <a href="docs/guia.md"><b>Technical guide (Spanish)</b></a></p>
-
-**K5 MESH turns a Quansheng UV-K5 into a text messenger that needs no coverage, internet or phone.** Radios form a mesh, in the style of Meshtastic®, and pass messages on to each other, so they reach further than a single one. And they are still walkie-talkies.
+**Firmware for the Quansheng UV-K5 V1 that speaks the Meshtastic® protocol over FSK, in the clear, for radio amateurs.** Same packets, rebroadcasting, acknowledgements and traceroute, using the radio's own chip and no extra hardware.
 
 > [!WARNING]
-> **It is experimental.** Messages already work between two real UV-K5 V1 radios, but the HAM version and relaying between three radios have only been tested in an emulator. Save a backup before installing it. It is only for the UV-K5 **V1**: on a V2 or V3 it may leave the radio unusable.
+> **Experimental, and for licensed radio amateurs only.** Messaging works between two real UV-K5 V1 radios; meshes with more radios have only been tested in an emulator. On a V2 or V3 it can brick the radio.
 
-## How it works
-
-<p align="center"><img src="docs/social/demo-en.gif" alt="Ann writes a message, Eve's radio repeats it, Luke receives it and replies" width="100%"></p>
-
-Ann and Luke are too far apart to hear each other. Eve's radio, in between, repeats their messages without anyone touching it. The `.` means “sending” and the `+` means “confirmed”.
-
-<sub>These are the real screens: three radios running this firmware in the emulator. The transmission time shown is approximate.</sub>
+> [!IMPORTANT]
+> **Today it only talks to other UV-K5s running K5-HAM-MT.** It cannot talk to LoRa Meshtastic nodes: the radio's chip has no LoRa. The frame is designed for an SX126x node in FSK, but the node needs a slow preset that does not exist yet, and this is untested. See [the details](docs/meshtastic-ham.md#señal) (in Spanish).
 
 ## What it does
 
 <table>
   <tr>
-    <td align="center" valign="top" width="33%"><img src="manual/img/en/editor.png" alt="Write on the keypad"><br><b>Write on the keypad</b><br><sub>Like an old mobile phone. A box shows which letter comes next.</sub></td>
-    <td align="center" valign="top" width="33%"><img src="manual/img/en/nodos.png" alt="See who is around"><br><b>See who is around</b><br><sub>Up to 12 radios, with their signal or how many hops away they are.</sub></td>
-    <td align="center" valign="top" width="33%"><img src="manual/img/en/privado-escribir.png" alt="Private messages"><br><b>Private messages</b><br><sub>Choose a radio and write only to that one.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/img/chat.png" alt="Messages"><br><b>Messages</b><br><sub>Channel and direct, acknowledged, up to 200 characters.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/img/nodos.png" alt="Nodes"><br><b>Nodes</b><br><sub>Up to 40, with signal or hops. <code>*</code> runs a traceroute.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/img/modem.png" alt="9 speeds"><br><b>9 speeds</b><br><sub>From FSK 150 to FSK 4800.</sub></td>
   </tr>
   <tr>
-    <td align="center" valign="top" width="33%"><img src="manual/img/en/canales.png" alt="7 channels"><br><b>7 channels</b><br><sub>Open, or encrypted with AES-256 using a phrase or a key.</sub></td>
-    <td align="center" valign="top" width="33%"><img src="manual/img/en/modem.png" alt="9 speeds"><br><b>9 speeds</b><br><sub>From FSK 150, for range, to FSK 6300. With error correction.</sub></td>
-    <td align="center" valign="top" width="33%"><img src="manual/img/en/principal.png" alt="Still a walkie-talkie"><br><b>Still a walkie-talkie</b><br><sub>Voice, 200 channels, FM radio and six power levels, from 125 mW to 5 W.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/img/editor.png" alt="Old-phone typing"><br><b>Old-phone typing</b><br><sub>A box shows which letter comes next.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/img/datos.png" alt="Node details"><br><b>Node details</b><br><sub>Locator, battery, hops and signal.</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/img/ajustes.png" alt="Number-key menu"><br><b>Number-key menu</b><br><sub><code>F 4 6</code> sets the modem to FSK 1200.</sub></td>
   </tr>
 </table>
 
-A “private” message uses the channel's key: other radios don't show it, but it is not secret from anyone who has that key.
+<sub>Screenshots are from the Spanish build.</sub>
 
-It is not compatible with LoRa or Meshtastic®, because the UV-K5 has no LoRa radio: it only talks to other UV-K5s running K5 MESH.
+- **Rebroadcasts** as `CLIENT`, `CLIENT_MUTE` or `ROUTER`, and learns the next hop for direct messages.
+- **Carries other nodes' telemetry and position**, but sends none of its own.
+- **Identifies** with callsign and SSID (`EA1ABC-7`) at least every 10 minutes. It does not transmit without a callsign.
+- **Still a walkie-talkie**, with six power levels, a band scope and [CW](docs/telegrafia.md) (in Spanish), keyed with PTT or using the side keys as a paddle.
 
-## What's new in v0.3
-
-**Update if you use encrypted channels:** in v0.2, a message could go out unencrypted if another one arrived on an open channel just before.
-
-- **The radio never changes channel by itself.** It shows `MESSAGE IN` and the number. A draft can only be sent on the channel where it was started, and open channels show `NOT ENCRYPTED` while you write.
-- **It does not talk over anyone:** it waits for up to 5 minutes and shows `CHANNEL BUSY`. It needs the squelch (`Sql`) at 1 or more.
-- **Harder to fool** with messages that were recorded and sent again.
-- **HAM:** the callsign always goes out within 10 minutes, even with many messages waiting.
-- **Two speeds being tested:** FSK 150 and FSK 6300. They have not been tried on real radios yet.
-- If the cable is cut while writing from the web page, you can repeat it without losing anything.
-
-It works with v0.2 at the speeds that already existed.
-
-<details>
-<summary><b>What's new in v0.2</b></summary>
-
-
-- **Larger text** in messages and while writing.
-- **Reliable FSK 300**, checked between two real radios. At that speed it does not work with v0.1.
-- **HAM and standard are two separate meshes.** HAM v0.2 does not work with HAM v0.1.
-
-</details>
+Nothing is encrypted, and it does not read, acknowledge or rebroadcast messages that are encrypted, come from the internet (MQTT) or come from nodes announcing themselves as unlicensed. It also has no app connection, remote admin, Store & Forward, waypoints or broadcast FM radio.
 
 ## Download
 
-<table>
-  <tr>
-    <th width="50%">Standard</th>
-    <th width="50%">HAM</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="manual/img/en/canal.png" alt="A channel encrypted with a phrase"></td>
-    <td align="center"><img src="manual/img/en/ham-chat.png" alt="Chat with callsigns"></td>
-  </tr>
-  <tr>
-    <td valign="top"><ul><li>Channels encrypted with AES-256</li><li>Any name you like</li><li>Voice inverter</li></ul></td>
-    <td valign="top"><ul><li>Everything in the clear, for the amateur bands</li><li>Callsign and SSID: <code>EA1ABC-7</code></li><li>Morse code with the PTT or a paddle</li><li>Band scope</li></ul></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="salida/firmware-en.packed.bin?raw=true"><b>⬇ Download in English</b></a> · <a href="salida/firmware.packed.bin?raw=true"><b>in Spanish</b></a></td>
-    <td align="center"><a href="salida/firmware-ham-en.packed.bin?raw=true"><b>⬇ Download in English</b></a> · <a href="salida/firmware-ham.packed.bin?raw=true"><b>in Spanish</b></a></td>
-  </tr>
-</table>
-
-**They are two independent meshes: a HAM radio and a standard one do not talk to each other**, nor repeat each other's messages. Install the same version on all your radios; the language can be different.
-
-To check a download, compare its SHA-256 with [salida/SHA256SUMS.txt](salida/SHA256SUMS.txt).
-
-## Web configurator
-
-<p align="center"><img src="manual/img/en/web-mensajeria.png" alt="The web configurator showing a radio's settings" width="85%"></p>
-
-Set up messaging, the 200 channels and the settings from your computer, and repeat the same configuration on several radios. It imports and exports channels as CHIRP CSV, and it is in English and Spanish.
-
-It is a file you open on your computer, [web/programador.html](web/programador.html), and **it sends nothing to the internet**. It needs Chrome or Edge.
+**[⬇ English](salida/k5-ham-mt-v0.6-en.packed.bin?raw=true)** · **[⬇ Spanish](salida/k5-ham-mt-v0.6.packed.bin?raw=true)** · [SHA-256](salida/SHA256SUMS.txt)
 
 ## Install
 
-1. **Download** the repository as [this ZIP](https://github.com/sqtactical/K5-MESH/archive/refs/heads/main.zip) and unzip it.
-2. **Save a backup.** Open `web/programador.html`, connect the radio with its cable, and press *Connect and read* and then *Backup*. It includes that radio's calibration, which is unique.
-3. **Install.** With the cable unplugged, switch the radio on while holding PTT; the screen stays off. Plug in the cable and load an `-en.packed.bin` file from the `salida` folder with your usual UV-K5 flashing program.
-4. **Enter messaging:** <kbd>F</kbd> and then <kbd>M</kbd>. Set all the radios to the same frequency.
+1. **Download** [the repository as a ZIP](https://github.com/sqtactical/K5-HAM-MT/archive/refs/heads/main.zip) and unzip it.
+2. **Make a backup.** Open `web/programador.html` in Chrome or Edge, pick English at the top, connect the radio, read it and save a backup. It includes the calibration, which is unique to each radio.
+3. **Install.** With the cable unplugged, turn the radio on while holding PTT. Plug in the cable and load the `.packed.bin` from the `salida` folder with your usual UV-K5 flashing tool. Only for bootloader 2.x to 4.x (V1).
+4. **Open messaging** with <kbd>F</kbd> then <kbd>M</kbd>, and enter your callsign. All radios need the same frequency, modem and channel name.
 
-Messaging uses the memory area of the DTMF contacts and erases any that are there. The radio channels are kept.
+Messaging uses the DTMF contacts memory and erases any contacts there. Radio channels are kept.
 
-Coming from EGZUMER and seeing `TX DISABLE`? Check *Allowed bands* in the configurator: its list is in a different order and everything may end up blocked.
+Coming from EGZUMER and seeing `TX DISABLE`? Check the allowed bands setting in the web configurator: its list is in a different order.
 
 ## Cheat sheet
 
-| Key | In the chat | While writing |
+| Key | In the chat | While typing |
 |:---:|---|---|
 | <kbd>M</kbd> | Write | Send |
-| <kbd>▲</kbd> <kbd>▼</kbd> | Change channel | Move the cursor |
-| <kbd>*</kbd> | See the radios | abc, ABC or 123 |
-| <kbd>F</kbd> | Settings | Delete |
-| <kbd>EXIT</kbd> | Back to the walkie-talkie | Leave and keep the text |
+| <kbd>▲</kbd> <kbd>▼</kbd> | Scroll messages | Move the cursor |
+| Side keys | Change channel | |
+| <kbd>*</kbd> | Show nodes | abc, ABC or 123 |
+| <kbd>F</kbd> | Settings (hold: lock the keypad) | Delete |
+| <kbd>EXIT</kbd> | Back to the walkie-talkie | Leave, keeping the text |
 
-Everything else is explained, with pictures, in the [PDF manual](manual/manual-en.pdf).
+## Build and test
 
-## More details
-
-<details>
-<summary><b>The role each radio can have</b></summary>
-
-| Role | What it does |
-|---|---|
-| `CLIENT` | The usual one. Repeats others' messages if nobody has done so already. |
-| `CLIENT_MUTE` | Sends and receives, but does not repeat. |
-| `ROUTER` | Always repeats, and goes first. For a radio somewhere high up. |
-
-</details>
-
-<details>
-<summary><b>How long a message takes</b></summary>
-
-Calculated time for about 35 characters with error correction:
-
-| Modem | Time | What for |
-|---|---|---|
-| FSK 150 | 5 s | Being tested, very slow. Every radio needs v0.3 or later |
-| FSK 300 | 2.5 s | Slow. Every radio needs v0.2 or later |
-| FSK 450 | 1.6 s | Long range |
-| FSK 700 | 1.1 s | In between |
-| **FFSK 1200** | **0.6 s** | **The default** |
-| FFSK 2400 and FSK 2400 | 0.3 s | Faster |
-| FSK 4800 | 0.15 s | Experimental |
-| FSK 6300 | 0.12 s | Being tested. Every radio needs v0.3 or later |
-
-</details>
-
-<details>
-<summary><b>Building and testing</b></summary>
-
-You need the [Arm toolchain 10.3-2021.10](https://developer.arm.com/downloads/-/gnu-rm), Python 3 and, for the tests, Node 22 or later.
+You need the [Arm 10.3-2021.10 compiler](https://developer.arm.com/downloads/-/gnu-rm), Python 3 and, for the tests, Node 22 or later.
 
 ```
-python build.py --gcc <toolchain>/bin --name en ENABLE_ENGLISH=1
-python build.py --gcc <toolchain>/bin --name ham-en ENABLE_HAM=1 ENABLE_ENGLISH=1
+python build.py --gcc <toolchain>/bin --name mt --version v0.6 ENABLE_MT=1
+python build.py --gcc <toolchain>/bin --name mt-en --version v0.6 ENABLE_MT=1 ENABLE_ENGLISH=1
 python tests/run.py --gcc <toolchain>/bin
 ```
 
-The tests run the real ARM code in a Cortex-M0 emulator, with a simulated radio, memory and cable. The [technical guide](docs/guia.md), in Spanish, covers security, modems and wiring.
+The tests run the real ARM code in a Cortex-M0 emulator. The protocol is in [mesh/mt.c](mesh/mt.c) and is described in [docs/meshtastic-ham.md](docs/meshtastic-ham.md) (in Spanish).
 
-</details>
+## How it relates to K5-MESH
 
-## Use it legally
+It is a variant of [K5-MESH](https://github.com/sqtactical/K5-MESH), which uses its own protocol with encryption and error correction. **They cannot talk to each other.** They share code, so those versions are in this source tree too; to use them, download them from their own repository.
 
-Frequencies, power and encryption depend on your country and your licence. Encryption is usually forbidden on the amateur bands; that is what the HAM version is for. Do not rely on this firmware in an emergency.
+## Stay legal
+
+Frequencies, power and identification depend on your country and your licence. Do not rely on this firmware in an emergency.
 
 ## Licence and credits
 
-[AGPL-3.0](LICENSE), with no warranty: you may use, change and share it, and if you distribute a modified version you must publish its source under the same licence.
+[AGPL-3.0](LICENSE), without warranty. Based on [kamilsss655's firmware](https://github.com/kamilsss655/uv-k5-firmware-custom), which builds on work by DualTachyon, OneOfEleven, egzumer, fagci, joaquimorg and others; that code keeps its [Apache 2.0](LICENSES/Apache-2.0.txt) licence. See [CREDITOS.md](CREDITOS.md).
 
-Based on [kamilsss655's firmware](https://github.com/kamilsss655/uv-k5-firmware-custom), which builds on the work of DualTachyon, OneOfEleven, egzumer, fagci, joaquimorg and others. That inherited code keeps its [Apache 2.0](LICENSES/Apache-2.0.txt) licence. See [CREDITOS.md](CREDITOS.md).
-
-<sub>Meshtastic® is a registered trademark of Meshtastic LLC. K5 MESH is an independent project: it is not affiliated with or endorsed by the Meshtastic project or Quansheng.</sub>
+<sub>Meshtastic® is a registered trademark of Meshtastic LLC. K5-HAM-MT is an independent project: it is not affiliated with or endorsed by the Meshtastic project or Quansheng.</sub>

@@ -7,12 +7,13 @@ registrada de Meshtastic LLC.
 **Estado:** probada en el emulador, contra paquetes escritos según los `.proto` oficiales, y entre dos UV-K5 reales a corta
 distancia (FSK 4800 funciona). **No se ha probado con un nodo SX126x.**
 
-No se entiende con las versiones K5-MESH y K5-HAM. Tampoco con los nodos LoRa: el chip de la radio no tiene LoRa.
+No se entiende con las versiones K5-MESH y K5-HAM de [K5-MESH](https://github.com/sqtactical/K5-MESH). Tampoco con los nodos LoRa: el chip de la radio no tiene LoRa.
 
 ## Compilar
 
 ```
-python build.py --gcc <toolchain/bin> --name mt ENABLE_MT=1 --version v0.2
+python build.py --gcc <toolchain>/bin --name mt --version v0.6 ENABLE_MT=1
+python build.py --gcc <toolchain>/bin --name mt-en --version v0.6 ENABLE_MT=1 ENABLE_ENGLISH=1
 ```
 
 ## Señal
