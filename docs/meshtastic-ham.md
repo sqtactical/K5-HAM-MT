@@ -1,0 +1,62 @@
+# K5-HAM-MT: protocolo de Meshtastic para radioaficionados
+
+Variante **experimental** de la versión HAM que usa el protocolo de Meshtastic en vez del propio. Solo para
+radioaficionados con licencia. No es un producto de Meshtastic LLC ni está avalado por ella. Meshtastic® es una marca
+registrada de Meshtastic LLC.
+
+**Estado:** probada en el emulador, entre radios simuladas y contra paquetes escritos según los `.proto` oficiales.
+**No se ha probado en radios reales ni con un nodo SX126x.**
+
+No se entiende con las versiones K5-MESH y K5-HAM. Tampoco con los nodos LoRa: el chip de la radio no tiene LoRa.
+
+## Compilar
+
+```
+python build.py --gcc <toolchain/bin> --name mt ENABLE_MT=1 --version v0.1
+```
+
+## Señal
+
+| | |
+|---|---|
+| Modulación | 2-FSK directa, sin blanqueo (whitening) |
+| Preámbulo | 16 bytes al transmitir |
+| Sync | `2D 4B D4 93` |
+| Longitud | 1 byte, 253 como máximo: el FIFO del BK4819 es de 256 bytes |
+| CRC | 2 bytes, polinomio 0x1021, inicio 0x1D0F, invertido, con el byte de longitud incluido |
+| Velocidad | la del menú Modem |
+
+Es la trama de los modos GFSK para SX126x de [meshtastic/firmware#12339](https://github.com/meshtastic/firmware/pull/12339),
+pero esos modos empiezan en 25 kb/s y esta radio no pasa de 6,3 kb/s. **Para hablar con un nodo hace falta un preset nuevo**
+de 4,8 kb/s (o 2,4, o 0,7) en la banda de la radio.
+
+- Con un SX126x solo valen los modos **FSK** de 700 b/s en adelante. FFSK usa otra modulación, y con FSK 150 y 300 la radio
+  mezcla los bits a su manera.
+- La desviación no está medida. El receptor del nodo debería abrirse a unos 12-20 kHz para empezar.
+
+Por confirmar con un nodo: el orden y la polaridad de los bits, y que el CRC del SX126x incluya el byte de longitud.
+
+## Qué hace
+
+- **Mensajes** de canal y directos, con ACK, NAK y hasta tres intentos. Hasta 200 caracteres. Los acentos se muestran sin
+  tilde y los emojis como `?`.
+- **Retransmisión** con los tiempos por nivel de señal, `CLIENT`, `CLIENT_MUTE` y `ROUTER`. Respeta el campo de siguiente
+  salto, pero al enviar siempre lo deja libre.
+- **Nodos** (40): nombre, rol, batería, locator, saltos y señal. En la lista, `*` traza la ruta y `F` abre los datos.
+- **Traceroute**: lo pide, lo contesta y se anota al reenviarlo. El SNR sale como desconocido, porque el chip no lo mide.
+- **Se presenta** con indicativo y SSID, como estación con licencia, al menos cada 10 minutos.
+- **Telemetría** (batería y tiempo encendida) y **posición** (el locator que se escriba en Ajustes), una vez por hora cada una.
+
+El canal del nodo tiene que llamarse igual, sin clave y con nombre: si se deja en blanco, Meshtastic usa el del preset.
+
+## Qué no hace, a propósito
+
+Al no haber cifrado, no lee, confirma ni reenvía mensajes cifrados, los que llegan de internet (MQTT) ni los de nodos que
+se anuncian sin licencia. No comprueba firmas ni las pone: un nodo con la política de firmas `STRICT` descartará lo suyo.
+
+Tampoco tiene administración remota, conexión con la app, Store & Forward ni waypoints.
+
+## Qué pierde frente a K5-HAM
+
+La radio FM comercial, la corrección de errores propia y el escaneo entre las frecuencias de los dos VFO. Las letras grandes
+de los menús son algo distintas.

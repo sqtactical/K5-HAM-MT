@@ -113,7 +113,17 @@ static void draw_chat(void)
 	int     y    = TOP + 4 * CHAT_H;
 	uint8_t skip = gMeshUi.scroll;
 	bool    any  = false;
+#ifdef ENABLE_MT
+	// se desplaza por lineas: un mensaje puede ocupar mas que la pantalla
+	unsigned int total = 0;
+	y   += skip * CHAT_H;
+	skip = 0;
+#endif
+#ifdef ENABLE_MT
+	for (int i = gMeshMessageCount - 1; i >= 0; i--) {
+#else
 	for (int i = gMeshMessageCount - 1; i >= 0 && y > TOP; i--) {
+#endif
 		const MeshMessage *m = &gMeshMessages[i];
 		char line[MESH_TEXT_MAX + 24];
 		char name[MESH_NODE_NAME + 1];
@@ -137,12 +147,26 @@ static void draw_chat(void)
 		const unsigned int len  = strlen(line);
 		const unsigned int rows = (len + COLS - 1) / COLS;
 		y -= rows * CHAT_H;
+#ifdef ENABLE_MT
+		total += rows;
+#endif
 		for (unsigned int k = 0; k < len; k++) {
 			const int yy = y + (int)(k / COLS) * CHAT_H;
+#ifdef ENABLE_MT
+			if (yy >= TOP && yy < TOP + 4 * CHAT_H)
+#else
 			if (yy >= TOP)
+#endif
 				put_glyph(1 + (k % COLS) * 7, yy, line[k], true);
 		}
 	}
+#ifdef ENABLE_MT
+	if (gMeshUi.scroll && gMeshUi.scroll + 4u > total) {	// mas alla del primero: vuelve al tope
+		gMeshUi.scroll = total > 4 ? total - 4 : 0;
+		UI_DisplayMesh();
+		return;
+	}
+#endif
 	if (!any)
 		put_text(L(26, 28), 24, L("Sin mensajes aqui", "No messages here"));
 
@@ -214,6 +238,8 @@ static void draw_editor(void)
 		const char *const titles[] = { gMeshMenu[MESH_SET_NAME].label, L("Nombre del canal", "Channel name"), L("Frecuencia MHz", "Frequency MHz"),
 #ifndef ENABLE_HAM
 			L("Frase secreta", "Secret phrase")
+#elif defined(ENABLE_MT)
+			L("Locator (IN80DK)", "Locator (IN80DK)")
 #endif
 		};
 		put_text(1, 0, titles[edit - 1]);
@@ -237,7 +263,14 @@ static void draw_editor(void)
 
 	// con el cuadro de letras abierto solo cabe una linea: la que se esta escribiendo
 	const bool popup = gMeshUi.key != 0xFF;
+#ifdef ENABLE_MT
+	const unsigned int row = gMeshUi.pos / COLS;       // tres lineas, siempre con la que se escribe
+	unsigned int first = row > 2 ? (row - 2) * COLS : 0, last = len;
+	if (last > first + 3 * COLS - 1)
+		last = first + 3 * COLS - 1;
+#else
 	unsigned int first = 0, last = len;
+#endif
 	if (popup && gMeshUi.pos) {
 		first = (gMeshUi.pos - 1) / COLS * COLS;
 		if (last > first + COLS - 1)
@@ -283,7 +316,11 @@ static void draw_nodes(void)
 		if (i == 0)
 			put_text(6, y, L("TODOS (canal)", "ALL (channel)"));
 		else {
+#ifdef ENABLE_MT
+			static const char role[] = "CMRRRTSACLATB";     // por numero de rol de Meshtastic
+#else
 			static const char role[MESH_ROLE_COUNT] = { 'C', 'M', 'R' };
+#endif
 			const MeshNode *n = &gMeshNodes[i - 1];
 			const unsigned int minutes = (gMeshTicks - n->last_seen) / 6000;
 			MESHAPP_NodeName(n->id, name);
@@ -301,8 +338,44 @@ static void draw_nodes(void)
 			put_char(1, y, '>');
 	}
 	hline(45);
+#ifdef ENABLE_MT
+	put_text(1, 49, L("M:escribirle *:ruta F:datos", "M:write to *:route F:info"));
+}
+
+static void draw_node(void)
+{
+	char s[40];
+	const MeshNode *n = &gMeshNodes[gMeshUi.cursor - 1];
+	MESHAPP_NodeName(n->id, s);
+	put_text(1, 0, s);
+	sprintf(s, "!%08X", (unsigned int)n->id);
+	put_right(0, s);
+	hline(6);
+	put_text(6, TOP, "Locator");
+	MESH_LocatorText(n->locator, s);
+	put_right(TOP, s[0] ? s : "--");
+	put_text(6, TOP + ROW_H, L("Bateria", "Battery"));
+	if (n->battery > 100)
+		strcpy(s, n->battery == 101 ? L("ENCHUFADO", "POWERED") : "--");
+	else
+		sprintf(s, "%u%%", n->battery);
+	put_right(TOP + ROW_H, s);
+	put_text(6, TOP + 2 * ROW_H, L("Saltos", "Hops"));
+	sprintf(s, "%u", n->hops);
+	put_right(TOP + 2 * ROW_H, s);
+	put_text(6, TOP + 3 * ROW_H, n->hops ? L("Senal del ultimo", "Last relay signal") : L("Senal", "Signal"));
+	sprintf(s, "%ddBm", n->rssi);
+	put_right(TOP + 3 * ROW_H, s);
+	put_text(6, TOP + 4 * ROW_H, L("Oido hace", "Heard"));
+	sprintf(s, "%um", (unsigned int)((gMeshTicks - n->last_seen) / 6000));
+	put_right(TOP + 4 * ROW_H, s);
+	hline(45);
+	put_text(1, 49, L("EXIT:volver", "EXIT:back"));
+}
+#else
 	put_text(1, 49, L("M:escribirle  EXIT:volver", "M:write to  EXIT:back"));
 }
+#endif
 
 // Una fila de lista, si cabe en las 6 que se ven a la vez
 static void list_row(uint8_t i, const char *label, const char *value)
@@ -348,6 +421,12 @@ static void draw_settings(void)
 			p = (s->flags & item->arg) ? L("SI", "YES") : "NO";
 		else if (i == MESH_SET_NAME)
 			MESH_OwnName(v);
+#ifdef ENABLE_MT
+		else if (i == MESH_SET_LOCATOR) {
+			MESH_LocatorText(gMesh.locator, v);
+			p = v[0] ? v : "--";
+		}
+#endif
 		else if (i == MESH_SET_FREQ) {
 			const unsigned int f = gTxVfo->pRX->Frequency;
 			sprintf(v, "%s%u.%05u", s->frequency ? "" : "VFO ", f / 100000, f % 100000);
@@ -424,7 +503,9 @@ void UI_DrawBoot(void)
 	for (unsigned int i = 0; i < 5; i++)
 		memcpy(&gFrameBuffer[i][2], boot_logo[i], 40);
 	UI_PrintString("K5 MESH", 50, 0, 1, 11);
-#ifdef ENABLE_HAM
+#ifdef ENABLE_MT
+	UI_PrintStringSmall("HAM-MT " VERSION_STRING, 44, 127, 4);
+#elif defined(ENABLE_HAM)
 	UI_PrintStringSmall("HAM " VERSION_STRING, 48, 127, 4);
 #else
 	UI_PrintStringSmall(VERSION_STRING, 48, 127, 4);
@@ -464,6 +545,9 @@ void UI_DisplayMesh(void)
 	case MESH_SCR_SETTINGS: draw_settings(); break;
 	case MESH_SCR_CHANNELS: draw_channels(); break;
 	case MESH_SCR_CHANNEL:  draw_channel();  break;
+#ifdef ENABLE_MT
+	case MESH_SCR_NODE:     draw_node();     break;
+#endif
 	}
 	ST7565_BlitFullScreen();
 }

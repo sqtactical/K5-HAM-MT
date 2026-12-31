@@ -80,8 +80,20 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
 		if (pString[i] > ' ' && pString[i] < 127)
 		{
 			const unsigned int index = pString[i] - ' ' - 1;
+#ifdef ENABLE_MT
+			// la fuente grande no cabe: la pequena, con el doble de alto y el trazo mas grueso
+			unsigned int last = 0;
+			for (unsigned int k = 0; k < 7; k++) {
+				const unsigned int c = k < 6 ? gFontSmall[index][k] : 0;
+				for (unsigned int j = 0; j < 16; j++)
+					if (((c | last) >> (j / 2)) & 1)
+						gFrameBuffer[Line + j / 8][ofs + k] |= 1u << (j % 8);
+				last = c;
+			}
+#else
 			memmove(gFrameBuffer[Line + 0] + ofs, &gFontBig[index][0], 7);
 			memmove(gFrameBuffer[Line + 1] + ofs, &gFontBig[index][7], 7);
+#endif
 		}
 	}
 }

@@ -7,6 +7,7 @@ y genera build/<nombre>/firmware.bin y firmware.packed.bin.
   python build.py --gcc C:/ruta/al/toolchain/bin
   python build.py --gcc ... --name ham ENABLE_HAM=1        (version para radioaficionados)
   python build.py --gcc ... --name en ENABLE_ENGLISH=1     (en ingles; se puede combinar con ENABLE_HAM=1)
+  python build.py --gcc ... --name mt ENABLE_MT=1          (HAM con el protocolo de Meshtastic, sin radio FM)
 """
 # SPDX-License-Identifier: AGPL-3.0-only
 import argparse
@@ -97,11 +98,13 @@ def main():
     ap.add_argument("options", nargs="*", help="ENABLE_X=0/1")
     a = ap.parse_args()
     overrides = dict(o.split("=", 1) for o in a.options)
+    if overrides.get("ENABLE_MT") == "1":
+        overrides = {"ENABLE_HAM": "1", "ENABLE_FMRADIO": "0", "ENABLE_SCAN_RANGES": "0", **overrides}
     var, objs, defs = parse_makefile(overrides)
     out = ROOT / "build" / a.name
     tool = lambda n: str(Path(a.gcc) / f"arm-none-eabi-{n}") if a.gcc else f"arm-none-eabi-{n}"
 
-    author = "K5-HAM" if var["ENABLE_HAM"] == "1" else "K5-MESH"
+    author = "K5-HAM-MT" if var["ENABLE_MT"] == "1" else "K5-HAM" if var["ENABLE_HAM"] == "1" else "K5-MESH"
     lto = var["ENABLE_LTO"] == "1"
     cpu = ["-mcpu=cortex-m0"]
     cflags = cpu + ["-Os", "-fno-move-loop-invariants", "-fno-tree-dominator-opts", "-Wall", "-Werror", "-Wextra",

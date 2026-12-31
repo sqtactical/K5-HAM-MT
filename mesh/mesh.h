@@ -26,6 +26,23 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#ifdef ENABLE_MT
+// Protocolo de Meshtastic (mt.c). 256 bytes es lo que cabe en el FIFO de transmision del modem
+typedef uint16_t mesh_len_t;
+enum {
+	MESH_FRAME_MAX   = 256,
+	MESH_HEADER_LEN  = 16,
+	MESH_TEXT_MAX    = 200,
+	MESH_CHANNELS    = 7,
+	MESH_NODES       = 40,
+	MESH_NAME_LEN    = 8,
+	MESH_NODE_NAME   = 11,
+	MESH_CH_NAME_LEN = 12,
+	MESH_HOPS_MAX    = 7,
+	MESH_ROLES_KNOWN = 13    // los de Meshtastic; esta radio puede ser los tres primeros
+};
+#else
+typedef uint8_t mesh_len_t;
 enum {
 	MESH_FRAME_MAX   = 80,   // sin contar la paridad de la FEC, que pone la plataforma
 	MESH_HEADER_LEN  = 16,
@@ -39,6 +56,7 @@ enum {
 	MESH_CH_NAME_LEN = 12,
 	MESH_HOPS_MAX    = 7
 };
+#endif
 
 #define MESH_BROADCAST 0xFFFFFFFFu
 
@@ -72,6 +90,9 @@ typedef struct {
 	MeshChannel ch[MESH_CHANNELS];
 	uint8_t  ssid;                     // solo HAM: 0 = sin SSID
 	uint8_t  extra;                    // bytes que anade la FEC a cada trama, para calcular esperas
+#ifdef ENABLE_MT
+	uint32_t locator;                  // MESH_LocatorParse(); 0 = no se anuncia la posicion
+#endif
 } MeshConfig;
 
 typedef struct {
@@ -81,8 +102,14 @@ typedef struct {
 	uint8_t  role;
 	uint8_t  hops;
 	int16_t  rssi;                     // solo valido si hops == 0
+#ifdef ENABLE_MT
+	uint32_t locator;                  // 0 = no se conoce
+	uint8_t  battery;                  // 0-100, 101 = enchufado, 0xFF = no se conoce
+	bool     unlicensed;               // se anuncia sin licencia: se ignora todo lo suyo
+#else
 	uint32_t signed_id;                // el mayor id visto con firma valida, contra repeticiones
 	uint32_t signed_seen;              // cuales de los 32 ultimos hasta ese: bit n = signed_id - n
+#endif
 } MeshNode;
 
 extern MeshConfig gMesh;
@@ -92,17 +119,23 @@ extern uint32_t   gMeshTicks;
 void     MESH_Start(void);             // con gMesh ya relleno
 void     MESH_Announce(void);          // presentarse en un par de segundos (HAM)
 void     MESH_Tick(void);              // cada 10 ms
-void     MESH_Receive(const uint8_t *frame, uint8_t len, int16_t rssi);
+void     MESH_Receive(const uint8_t *frame, mesh_len_t len, int16_t rssi);
 uint32_t MESH_SendText(uint8_t channel, uint32_t to, const char *text);  // id, o 0 si no hay sitio
-uint8_t  MESH_FrameLength(uint8_t first_byte);   // bytes totales de la trama, 0 si no es valida
-bool     MESH_FrameOk(const uint8_t *frame, uint8_t len);   // longitud exacta y CRC correcto
+mesh_len_t MESH_FrameLength(uint8_t first_byte); // bytes totales de la trama, 0 si no es valida
+bool     MESH_FrameOk(const uint8_t *frame, mesh_len_t len);   // longitud exacta y CRC correcto
 MeshNode *MESH_FindNode(uint32_t id);
 uint8_t  MESH_OwnName(char out[MESH_NODE_NAME + 1]);        // devuelve la longitud
+#ifdef ENABLE_MT
+uint32_t MESH_TraceRoute(uint8_t channel, uint32_t to);     // la ruta llega con MESH_OnText
+uint32_t MESH_LocatorParse(const char *text);               // 6 caracteres; 0 si no es valido
+void     MESH_LocatorText(uint32_t locator, char out[7]);
+uint8_t  MESH_HAL_Battery(void);                            // 0-100
+#endif
 
 // Lo que debe aportar la plataforma
 bool MESH_HAL_Busy(void);
 uint32_t MESH_HAL_Now(void);            // reloj de 10 ms que no se para al transmitir
-void MESH_HAL_Send(const uint8_t *frame, uint8_t len);
+void MESH_HAL_Send(const uint8_t *frame, mesh_len_t len);
 void MESH_OnText(uint8_t channel, uint32_t from, bool direct, uint8_t hops, const char *text);
 void MESH_OnStatus(uint32_t packet_id, MeshStatus status);
 void MESH_OnNodesChanged(void);

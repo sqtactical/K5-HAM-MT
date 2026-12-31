@@ -25,6 +25,7 @@ export class Node {
     });
     this.cpu.bytes(this.cpu.sym.gMesh, 24 + 7 * 48).set(cfg.subarray(0, 24 + 7 * 48));
     if (o.ssid !== undefined) this.cpu.bytes(this.cpu.sym.gMesh + 24 + 7 * 48, 1)[0] = o.ssid;
+    if (o.locator) { this.put(Buffer.from(o.locator + "\0")); this.cpu.st(this.cpu.sym.gMesh + 24 + 7 * 48 + 4, 4, this.cpu.call("T_LocParse")); }
     if (o.call) { const b = Buffer.alloc(8); b.write(o.call); this.cpu.bytes(this.cpu.sym.gMesh + 4, 8).set(b); }
     this.cpu.call("T_Start");
   }
@@ -39,6 +40,10 @@ export class Node {
   }
   put(b) { this.cpu.bytes(this.cpu.sym.gBuffer, 256).set(b); }
   send(text, to = ALL, ch = 0) { this.put(Buffer.from(text + "\0", "latin1")); return this.cpu.call("T_Send", ch, to | 0); }
+  trace(to, ch = 0) { return this.cpu.call("T_Trace", ch, to | 0); }
+  at(id) { for (let i = 0; i < 40; i++) { const b = Buffer.from(this.cpu.bytes(this.cpu.sym.gMeshNodes + i * 32, 32)); if (b.readUInt32LE(0) === id) return b; } }
+  locator(id) { this.cpu.call("T_LocText", this.at(id).readUInt32LE(24)); return Buffer.from(this.cpu.bytes(this.cpu.sym.gBuffer, 6)).toString(); }
+  battery(id) { return this.at(id)[28]; }
   receive(b, rssi = -80) { const x = Buffer.alloc(256); b.copy(x); this.put(x); this.cpu.call("T_Receive", b.length, rssi); }
   names() { const o = {}; for (let i = 0; i < 12; i++) { const b = Buffer.from(this.cpu.bytes(this.cpu.sym.gMeshNodes + i * 32, 32)); if (b.readUInt32LE(0)) o[b.readUInt32LE(0)] = { name: b.toString("latin1", 8, 20).split("\0")[0], role: b[20], hops: b[21] }; } return o; }
 }

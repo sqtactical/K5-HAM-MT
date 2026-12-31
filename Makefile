@@ -54,6 +54,9 @@ ENABLE_ENCRYPTION                       := 0
 ENABLE_MESH                             := 1
 # version para radioaficionados: sin ningun cifrado, con indicativo, telegrafia y analizador
 ENABLE_HAM                              := 0
+# protocolo de Meshtastic para radioaficionados; necesita ENABLE_HAM := 1, y para que quepa,
+# ENABLE_FMRADIO := 0 y ENABLE_SCAN_RANGES := 0 (build.py los pone solo)
+ENABLE_MT                               := 0
 # textos de la mensajeria en ingles
 ENABLE_ENGLISH                          := 0
 
@@ -169,8 +172,12 @@ ifeq ($(ENABLE_MESSENGER),1)
 	OBJS += ui/messenger.o
 endif
 ifeq ($(ENABLE_MESH),1)
+ifeq ($(ENABLE_MT),1)
+	OBJS += mesh/mt.o
+else
 	OBJS += mesh/fec.o
 	OBJS += mesh/mesh.o
+endif
 	OBJS += app/mesh_app.o
 	OBJS += ui/mesh.o
 endif
@@ -226,6 +233,9 @@ SIZE = arm-none-eabi-size
 AUTHOR_STRING := K5-MESH
 ifeq ($(ENABLE_HAM),1)
 	AUTHOR_STRING := K5-HAM
+endif
+ifeq ($(ENABLE_MT),1)
+	AUTHOR_STRING := K5-HAM-MT
 endif
 # the user might not have/want git installed
 # can set own version string here (max 7 chars)
@@ -405,6 +415,9 @@ ifeq ($(ENABLE_ENGLISH),1)
 endif
 ifeq ($(ENABLE_HAM),1)
 	CFLAGS  += -DENABLE_HAM
+endif
+ifeq ($(ENABLE_MT),1)
+	CFLAGS  += -DENABLE_MT
 endif
 ifeq ($(ENABLE_ENCRYPTION),1)
 	CFLAGS  += -DENABLE_ENCRYPTION
