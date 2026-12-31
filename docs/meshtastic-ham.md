@@ -71,3 +71,18 @@ Tampoco tiene administración remota, conexión con la app, Store & Forward ni w
 ## Qué pierde frente a K5-HAM
 
 La radio FM comercial y la corrección de errores propia. Las letras grandes de los menús son algo distintas.
+
+## Ideas pendientes
+
+**Modos ultralentos con un SX126x (FSK 300 y 150).** El SX126x no baja de 600 b/s, pero puede enviar cada bit repetido: 2 veces
+a 600 b/s son 300 b/s en el aire, y 4 veces, 150. Sin probar. Lo que hay que resolver:
+
+- **Tamaño:** caben 255 bytes por trama, así que quedan unos 120 útiles a 300 b/s y unos 55 a 150, cabecera de 16 incluida.
+  Para mensajes más largos habría que partirlos, como hace FLRC en [#12339](https://github.com/meshtastic/firmware/pull/12339).
+- **Preámbulo, sync y CRC** a mano en el nodo, porque los del chip irían a 600 b/s. El sync de 4 bytes, repetido 2 veces, ocupa
+  justo los 8 que admite el chip; repetido 4 veces no cabe y habría que buscar solo una parte.
+- **Mezcla de bits:** a 300 b/s o menos esta radio usa el mezclador del BK4819, cuya secuencia no conocemos. Habría que
+  averiguarla o sustituirla en la radio por una propia.
+- **Ganancia:** como mucho unos 3 dB cada vez que la velocidad baja a la mitad, a cambio del doble de tiempo en el aire.
+
+**Corrección de errores (FEC).** El protocolo no la lleva en FSK. Habría que añadirla igual en el nodo y en la radio.
