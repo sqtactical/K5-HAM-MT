@@ -28,7 +28,6 @@ enum { ERR_NO_CHANNEL = 6, ERR_NO_RESPONSE = 8 };
 enum { MAX_TRIES = 3, QUEUE_LEN = 6, SEEN_LEN = 40, TAIL_TICKS = 32, ROUTE_MAX = 8, SNR_UNKNOWN = -128 };
 
 #define NODEINFO_PERIOD (480u * 100u)       // con el margen al azar y la cola, siempre menos de 10 minutos
-#define STATUS_PERIOD   (1800u * 100u)      // telemetria y posicion, por turnos: cada una, una vez por hora
 
 typedef enum { TX_FREE, TX_READY, TX_WAIT_ACK } TxState;
 typedef enum { TX_OWN, TX_ONCE, TX_RELAY } TxKind;
@@ -38,6 +37,8 @@ typedef struct {
 	uint8_t  kind;
 	uint8_t  tries;
 	bool     first;       // confirmaciones: salen antes que lo demas
+	uint8_t  heards;
+	uint8_t  heard[3];    // a quien se le ha oido reenviarlo (el byte relay)
 	uint32_t hold;        // ticks hasta transmitir, o hasta dar por perdido el ACK
 	uint8_t  frame[MESH_FRAME_MAX];
 } TxSlot;
@@ -45,13 +46,14 @@ typedef struct {
 typedef struct {
 	uint32_t from;
 	uint32_t id;
-	bool     skipped;     // no se reenvio porque se lo pedian a otro nodo
+	uint8_t  skipped;     // no se reenvio porque se lo pedian a otro nodo: quien lo pedia (byte relay)
 } Seen;
 
 // Un protobuf Data ya leido
 typedef struct {
 	const uint8_t *p;
 	uint32_t request_id;
+	bool     emoji;       // reaccion a otro mensaje: aqui no se muestra
 	uint8_t  port;
 	uint8_t  len;
 	bool     want_response;
@@ -74,8 +76,6 @@ static uint32_t next_id;
 static uint32_t rng;
 static uint32_t nodeinfo_due;
 static uint32_t nodeinfo_sent;
-static uint32_t status_due;
-static bool     status_turn;
 
 // ---------------------------------------------------------------- utilidades
 
@@ -237,6 +237,7 @@ static bool read_data(const uint8_t *p, uint8_t len, Data *d)
 		case 0x12: d->p = b.data; d->len = b.v;         break;
 		case 0x18: d->want_response |= b.v != 0;        break;
 		case 0x35: d->request_id = b.v;                 break;
+		case 0x45: d->emoji = b.v != 0;                 break;
 		case 0x48: d->want_response |= (b.v >> 1) & 1;  break;   // bitfield
 		}
 	}
@@ -309,20 +310,6 @@ void MESH_LocatorText(uint32_t loc, char out[7])
 	out[6] = 0;
 }
 
-uint32_t MESH_LocatorParse(const char *s)
-{
-	unsigned int xy[2];
-	if (strlen(s) != 6)
-		return 0;
-	for (unsigned int i = 0; i < 2; i++) {
-		const unsigned int a = (s[i] | 0x20) - 'a', b = s[i + 2] - '0', c = (s[i + 4] | 0x20) - 'a';
-		if (a > 17 || b > 9 || c > 23)
-			return 0;
-		xy[i] = a * 240 + b * 24 + c;
-	}
-	return xy[0] * 4320 + xy[1] + 1;
-}
-
 // de grados * 1e7: x * 3 / unit sin salirse de 32 bits
 static uint32_t square(uint32_t x, uint32_t unit)
 {
@@ -392,6 +379,19 @@ static struct {
 	uint8_t  channel, hops;
 } dst;
 
+// Vecino por el que se llego la ultima vez a ese nodo, o 0. En la trama solo va su ultimo byte: si
+// coincide con el de otro vecino, no sirve
+static uint8_t next_hop(uint32_t to)
+{
+	const MeshNode *n = MESH_FindNode(to);
+	unsigned int count = 0;
+	if (!n || !n->next)
+		return 0;
+	for (unsigned int i = 0; i < MESH_NODES; i++)
+		count += gMeshNodes[i].id && gMeshNodes[i].hops == 0 && relay_byte(gMeshNodes[i].id) == n->next;
+	return count == 1 ? n->next : 0;
+}
+
 static void address(uint8_t channel, uint32_t to, uint8_t hops, uint32_t request_id)
 {
 	dst.channel    = channel;
@@ -418,6 +418,7 @@ static uint32_t originate(TxKind kind, uint8_t port, const uint8_t *payload, uin
 	put32(&f[F_ID], next_id);
 	f[F_FLAGS] = dst.hops | (dst.hops << FLAG_HOP_START_SHIFT) | (kind == TX_OWN ? FLAG_WANT_ACK : 0);
 	f[F_HASH]  = channel_hash(&gMesh.ch[dst.channel]);
+	f[F_NEXT]  = kind == TX_OWN ? next_hop(to) : 0;
 	f[F_RELAY] = relay_byte(gMesh.node_id);
 	f[F_LEN]   = MESH_HEADER_LEN + write_data(&f[F_DATA], port, payload, len, port == PORT_TRACEROUTE && kind == TX_OWN, dst.request_id);
 	seal(f);
@@ -516,30 +517,6 @@ static bool send_nodeinfo(void)
 	return true;
 }
 
-static bool send_position(void)
-{
-	uint8_t p[15] = { 0x0D, 0, 0, 0, 0, 0x15, 0, 0, 0, 0, 0x28, 1, 0xB8, 0x01, 12 };   // puesta a mano, 12 bits de precision
-	if (gMesh.locator == 0)
-		return false;
-	// el centro de la subcuadricula
-	const uint32_t x = (gMesh.locator - 1) / 4320, y = (gMesh.locator - 1) % 4320;
-	put32(&p[1], y * 416666u + y * 2 / 3 + 208333u - 900000000u);
-	put32(&p[6], x * 833333u + x / 3 + 416666u - 1800000000u);
-	return originate(TX_ONCE, PORT_POSITION, p, sizeof(p)) != 0;
-}
-
-static bool send_telemetry(void)
-{
-	uint8_t p[10] = { 0x12, 0, 0x08, MESH_HAL_Battery(), 0x28 };     // device_metrics: battery_level y uptime_seconds
-	unsigned int n = 5;
-	uint32_t s = gMeshTicks / 100;
-	for (; s > 127 && n < 9; s >>= 7)
-		p[n++] = s | 0x80;
-	p[n++] = s & 0x7F;
-	p[1] = n - 2;
-	return originate(TX_ONCE, PORT_TELEMETRY, p, n) != 0;
-}
-
 void MESH_Announce(void)
 {
 	// una presentacion en cola llevaria el nombre anterior
@@ -577,11 +554,6 @@ void MESH_Tick(void)
 	address(first_channel(), MESH_BROADCAST, gMesh.hops, 0);
 	if ((int32_t)(gMeshTicks - nodeinfo_due) >= 0)
 		nodeinfo_due = gMeshTicks + (send_nodeinfo() ? NODEINFO_PERIOD + random_below(NODEINFO_PERIOD / 8) : 300);
-	if ((int32_t)(gMeshTicks - status_due) >= 0) {
-		status_turn = !status_turn;
-		(status_turn ? send_position : send_telemetry)();
-		status_due = gMeshTicks + STATUS_PERIOD + random_below(STATUS_PERIOD / 8);
-	}
 
 	TxSlot *ready = 0;
 	for (unsigned int i = 0; i < QUEUE_LEN; i++) {
@@ -594,6 +566,13 @@ void MESH_Tick(void)
 				continue;
 			}
 			s->state = TX_READY;                // la misma trama: asi se reconoce como un reintento
+			if (s->tries == MAX_TRIES - 1 && s->frame[F_NEXT]) {	// por ahi ya no se llega: el ultimo, por todos
+				MeshNode *n = MESH_FindNode(get32(&s->frame[F_TO]));
+				if (n)
+					n->next = 0;
+				s->frame[F_NEXT] = 0;
+				seal(s->frame);
+			}
 		}
 		if (!ready || s->first)
 			ready = s;
@@ -716,7 +695,7 @@ static Seen *check_seen(uint32_t from, uint32_t id, bool *is_new)
 		if (seen[i].from == from && seen[i].id == id)
 			return &seen[i];
 	Seen *e = &seen[seen_next];
-	*e = (Seen){ from, id, false };
+	*e = (Seen){ from, id, 0 };
 	seen_next = (seen_next + 1) % SEEN_LEN;
 	*is_new = true;
 	return e;
@@ -809,6 +788,9 @@ static void handle(const uint8_t *f, const Data *d, uint8_t ch, uint8_t hops, bo
 				nak |= b.tag == 0x18 && b.v != 0;
 		}
 		TxSlot *s = find_slot(TX_OWN, to, d->request_id);
+		if (s && !nak && get32(&s->frame[F_TO]) == from
+			&& (s->heards ? memchr(s->heard, f[F_RELAY], sizeof(s->heard)) != 0 : hops == 0))
+			MESH_FindNode(from)->next = f[F_RELAY];     // la respuesta vuelve por donde fue el mensaje
 		if (s && (nak || get32(&s->frame[F_TO]) == from))
 			finish(s, nak ? MESH_ST_FAIL : MESH_ST_OK);
 	}
@@ -817,7 +799,7 @@ static void handle(const uint8_t *f, const Data *d, uint8_t ch, uint8_t hops, bo
 	case PORT_TEXT:
 	case PORT_DETECTION:
 	case PORT_ALERT:
-		if (!again && d->len) {
+		if (!again && d->len && !d->emoji) {
 			static char text[MESH_TEXT_MAX + 1];
 			from_utf8(text, sizeof(text), d->p, d->len);
 			MESH_OnText(ch, from, mine, hops, text);
@@ -830,12 +812,6 @@ static void handle(const uint8_t *f, const Data *d, uint8_t ch, uint8_t hops, bo
 			else if (!again)                    // lo piden a todos: cada uno a su tiempo
 				nodeinfo_due = gMeshTicks + 100 + random_below(1500);
 		}
-		break;
-	case PORT_POSITION:
-		replied = ask && send_position();
-		break;
-	case PORT_TELEMETRY:
-		replied = ask && send_telemetry();
 		break;
 	case PORT_TRACEROUTE:
 		if (mine) {
@@ -895,10 +871,11 @@ void MESH_Receive(const uint8_t *frame, mesh_len_t len, int16_t rssi)
 	if (from == gMesh.node_id) {	// alguien esta reenviando un mensaje mio
 		s = find_slot(TX_OWN, from, id);
 		if (s && s->tries) {
+			s->heard[s->heards++ % sizeof(s->heard)] = f[F_RELAY];
 			if (to == MESH_BROADCAST)
 				finish(s, MESH_ST_OK);
 			else if (s->tries < MAX_TRIES) {	// va de camino: no se repite, pero falta que conteste el destinatario
-				s->tries = MAX_TRIES;
+				s->tries = f[F_NEXT] || s->frame[F_NEXT] ? MAX_TRIES - 1 : MAX_TRIES;
 				s->state = TX_WAIT_ACK;
 				s->hold  = 2 * ack_timeout(f);
 			}
@@ -914,7 +891,9 @@ void MESH_Receive(const uint8_t *frame, mesh_len_t len, int16_t rssi)
 	if (n && n->unlicensed && d.port != PORT_NODEINFO)
 		return;
 	Seen *e = check_seen(from, id, &is_new);
-	n = touch_node(from, hops, rssi, &is_node_new);
+	is_node_new = false;
+	if (is_new || !n || hops <= n->hops)       // una copia reenviada no aleja a un vecino
+		n = touch_node(from, hops, rssi, &is_node_new);
 	if (is_new)
 		read_node(n, &d);
 	MESH_OnNodesChanged();
@@ -937,12 +916,15 @@ void MESH_Receive(const uint8_t *frame, mesh_len_t len, int16_t rssi)
 			return;
 		}
 		// quien lo escribio lo repite, o quien lo encaminaba por otro nodo desiste y lo lanza a todos
-		if (hops && !(e->skipped && f[F_NEXT] == 0))
+		const bool gave_up = f[F_NEXT] == 0 && e->skipped && e->skipped == f[F_RELAY];
+		if (e->skipped != f[F_RELAY])
+			e->skipped = 0;                    // ya lo ha reenviado otro
+		if (hops && !gave_up)
 			return;
 		if (to == MESH_BROADCAST && gMesh.role == MESH_CLIENT_MUTE)
 			return;
 	}
-	e->skipped = !for_me;
+	e->skipped = for_me ? 0 : f[F_RELAY];
 
 	if (to == gMesh.node_id && ch < 0) {
 		if (flags & FLAG_WANT_ACK) {
@@ -972,6 +954,4 @@ void MESH_Start(void)
 	gMeshTicks    = MESH_HAL_Now();
 	nodeinfo_sent = gMeshTicks - 6001;
 	nodeinfo_due  = gMeshTicks + 100 + random_below(400);
-	status_due    = gMeshTicks + 6000 + random_below(3000);
-	status_turn   = false;
 }

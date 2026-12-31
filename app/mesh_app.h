@@ -22,9 +22,15 @@ typedef enum {
 	MESH_MODEM_FFSK2400, MESH_MODEM_FSK2400, MESH_MODEM_FSK4800, MESH_MODEM_FSK6300,
 	MESH_MODEM_FSK150 = 255     // va antes de FSK300, que ya se guardaba como 0
 } MeshModem;
-enum { MESH_MODEM_COUNT = 9 };
 // fila de la lista, de lenta a rapida
+#ifdef ENABLE_MT
+enum { MESH_MODEM_COUNT = 10, MESH_MODEM_FSK1200 = 8 };   // este se anadio despues: va tras FFSK1200
+#define MESH_MODEM_ROW(modem) ((modem) == MESH_MODEM_FSK1200 ? 5 : (uint8_t)((modem) + 1) + ((uint8_t)((modem) + 1) > 4))
+#define MESH_MODEM_AT(row)    ((row) == 5 ? MESH_MODEM_FSK1200 : (row) - 1 - ((row) > 5))
+#else
+enum { MESH_MODEM_COUNT = 9 };
 #define MESH_MODEM_ROW(modem) ((uint8_t)((modem) + 1))
+#endif
 
 typedef struct {
 	char     magic[2];      // "MS"
@@ -39,7 +45,7 @@ typedef struct {
 	uint32_t frequency;     // en unidades de 10 Hz; 0 = la del VFO activo
 	uint32_t boot_count;    // garantiza que no se repitan identificadores de paquete
 	uint8_t  ssid;          // solo HAM, 0-15; ahi name es el indicativo sin SSID
-	uint8_t  padding[3];    // con ENABLE_MT, el locator (MESH_LocatorParse)
+	uint8_t  padding[3];
 } MeshSettings;             // 32 bytes
 
 enum { MESHAPP_MESSAGES = 12 };
@@ -58,11 +64,14 @@ typedef struct {
 typedef enum { MESH_SCR_CHAT, MESH_SCR_EDIT, MESH_SCR_NODES, MESH_SCR_SETTINGS, MESH_SCR_CHANNELS, MESH_SCR_CHANNEL, MESH_SCR_NODE } MeshScreen;
 
 // Que se esta escribiendo en el editor
-typedef enum { MESH_ED_TEXT, MESH_ED_NAME, MESH_ED_CH_NAME, MESH_ED_FREQ, MESH_ED_CH_KEY, MESH_ED_LOCATOR = MESH_ED_CH_KEY } MeshEdit;
+typedef enum { MESH_ED_TEXT, MESH_ED_NAME, MESH_ED_CH_NAME, MESH_ED_FREQ, MESH_ED_CH_KEY } MeshEdit;
 typedef enum { MESH_KB_LOWER, MESH_KB_UPPER, MESH_KB_NUMBER, MESH_KB_COUNT } MeshKeyboard;
 
 enum {
-	MESH_SET_CHANNELS, MESH_SET_FREQ, MESH_SET_POWER, MESH_SET_MODEM, MESH_SET_FEC, MESH_SET_LOCATOR = MESH_SET_FEC,
+	MESH_SET_CHANNELS, MESH_SET_FREQ, MESH_SET_POWER, MESH_SET_MODEM,
+#ifndef ENABLE_MT
+	MESH_SET_FEC,
+#endif
 	MESH_SET_NAME, MESH_SET_ROLE, MESH_SET_HOPS, MESH_SET_BEEP, MESH_SET_AUTO, MESH_SET_COUNT
 };
 enum {
@@ -123,6 +132,9 @@ void MESHAPP_EnableRx(void);
 void MESHAPP_HandleInterrupt(uint16_t bits);
 void MESHAPP_TimeSlice10ms(void);
 void MESHAPP_ProcessKeys(KEY_Code_t key, bool pressed, bool held);
+#ifdef ENABLE_MT
+uint8_t MESHAPP_Option(uint8_t i);
+#endif
 char MESHAPP_KeyChar(uint8_t key, uint8_t index);
 void MESHAPP_NodeName(uint32_t id, char *out);         // out de MESH_NODE_NAME + 1
 

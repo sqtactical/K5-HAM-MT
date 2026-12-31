@@ -26,9 +26,7 @@
 #else
 	#include "mesh/aes256.h"
 #endif
-#ifdef ENABLE_MT
-	#include "helper/battery.h"
-#else
+#ifndef ENABLE_MT
 	#include "mesh/fec.h"
 #endif
 #include "misc.h"
@@ -54,7 +52,11 @@ const char *const gMeshKeys[10] = {
 static const char *const role_names[]  = { "CLIENT", "CLIENT_MUTE", "ROUTER" };
 static const char *const hop_names[]   = { "1", "2", "3", "4", "5", "6", "7" };
 static const char *const power_names[] = { "VFO", "EL 125mW", "UL 250mW", "VL 500mW", "L 1W", "M 2.5W", "H 5W" };
+#ifdef ENABLE_MT
+static const char *const modem_names[] = { "FSK 150", "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800", "FSK 6300" };
+#else
 static const char *const modem_names[] = { "FSK 150", "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800", "FSK 6300" };
+#endif
 
 #ifdef ENABLE_HAM
 	#define NAME_LABEL L("Indicativo", "Callsign")
@@ -67,9 +69,7 @@ const MeshMenuItem gMeshMenu[MESH_SET_COUNT] = {
 	[MESH_SET_FREQ]     = { L("Frecuencia", "Frequency"), NULL, 0, 0, 0 },
 	[MESH_SET_POWER]    = LIST(L("Potencia", "Power"), power_names, power, 0),
 	[MESH_SET_MODEM]    = LIST("Modem", modem_names, modem, MESH_MODEM_FSK150),
-#ifdef ENABLE_MT
-	[MESH_SET_LOCATOR]  = { "Locator", NULL, 0, 0, 0 },
-#else
+#ifndef ENABLE_MT
 	[MESH_SET_FEC]      = { L("Correccion FEC", "FEC correction"), NULL, 0, MESH_FLAG_FEC, 0 },
 #endif
 	[MESH_SET_NAME]     = { NAME_LABEL, NULL, 0, 0, 0 },
@@ -96,6 +96,9 @@ static const struct { uint16_t bps, reg72, reg58; } modems[MESH_MODEM_COUNT] = {
 	{  450,  4646, REG58(0, 0, 0) },
 	{  700,  7227, REG58(0, 0, 0) },
 	{ 1200, 12389, REG58(1, 7, 1) },    // FFSK 1200/1800
+#ifdef ENABLE_MT
+	{ 1200, 12389, REG58(0, 0, 0) },    // FSK directa
+#endif
 	{ 2400, 24778, REG58(3, 4, 4) },    // FFSK 1200/2400
 	{ 2400, 24778, REG58(0, 0, 4) },    // FSK directa
 	{ 4800, 49557, REG58(0, 0, 4) },    // por encima de lo que documenta el fabricante
@@ -216,20 +219,6 @@ static void load_settings(void)
 	gMesh.seed            = noise;
 }
 
-#ifdef ENABLE_MT
-static uint32_t locator(void)
-{
-	const uint8_t *p = gMeshSettings.padding;
-	const uint32_t v = p[0] | (p[1] << 8) | ((uint32_t)p[2] << 16);
-	return v <= 4320u * 4320u ? v : 0;
-}
-
-uint8_t MESH_HAL_Battery(void)
-{
-	return BATTERY_VoltsToPercent(gBatteryVoltageAverage);
-}
-
-#endif
 static void apply_settings(void)
 {
 	gMesh.node_id = gMeshSettings.node_id;
@@ -240,9 +229,7 @@ static void apply_settings(void)
 	gMesh.role = gMeshSettings.role;
 	gMesh.hops = gMeshSettings.hops;
 	gMesh.bps  = modems[MESH_MODEM_ROW(gMeshSettings.modem)].bps;
-#ifdef ENABLE_MT
-	gMesh.locator = locator();
-#else
+#ifndef ENABLE_MT
 	gMesh.extra = (gMeshSettings.flags & MESH_FLAG_FEC) ? FEC_PARITY : 0;
 #endif
 }
@@ -635,7 +622,7 @@ uint8_t MESHAPP_TextLimit(void)
 		MESH_NAME_LEN,
 #endif
 #ifdef ENABLE_MT
-		MESH_CH_NAME_LEN - 1, 10, 6 };             // un nodo Meshtastic solo admite 11 letras
+		MESH_CH_NAME_LEN - 1, 10 };                // un nodo Meshtastic solo admite 11 letras
 #else
 		MESH_CH_NAME_LEN, 10, MESH_PHRASE_LEN };   // por MeshEdit
 #endif
@@ -777,7 +764,7 @@ static bool parse_frequency(const char *s, uint32_t *out)
 static void close_edit(void)
 {
 #ifdef ENABLE_MT
-	gMeshUi.screen  = gMeshUi.edit == MESH_ED_CH_NAME ? MESH_SCR_CHANNEL : MESH_SCR_SETTINGS;
+	gMeshUi.screen  = gMeshUi.edit == MESH_ED_CH_NAME ? MESH_SCR_CHANNELS : MESH_SCR_SETTINGS;
 #else
 	gMeshUi.screen  = (gMeshUi.edit == MESH_ED_CH_NAME || gMeshUi.edit == MESH_ED_CH_KEY) ? MESH_SCR_CHANNEL : MESH_SCR_SETTINGS;
 #endif
@@ -827,17 +814,6 @@ static void accept_edit(void)
 			retune();
 		}
 		break;
-#ifdef ENABLE_MT
-	case MESH_ED_LOCATOR:
-		v  = MESH_LocatorParse(u->text);
-		ok = v || !ok;                         // vacio: no se anuncia
-		if (ok) {
-			memcpy(gMeshSettings.padding, &v, 3);
-			apply_settings();
-			save_settings();
-		}
-		break;
-#endif
 #ifndef ENABLE_HAM
 	default:
 		if (ok) {
@@ -860,6 +836,37 @@ static void accept_edit(void)
 		gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
 }
 
+#ifdef ENABLE_MT
+// Apunta en el chat lo que se acaba de enviar
+static bool sent(uint32_t id, uint32_t to, const char *text)
+{
+	MeshUi *u = &gMeshUi;
+	if (id == 0) {	// vacio, o demasiados envios en cola
+		gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+		return false;
+	}
+	MeshMessage *m = new_message();
+	m->id      = id;
+	m->peer    = to;
+	m->direct  = to != MESH_BROADCAST;
+	m->channel = u->channel;
+	m->status  = MESH_ST_SENDING;
+	strcpy(m->text, text);
+	u->scroll  = 0;
+	u->screen  = MESH_SCR_CHAT;
+	return true;
+}
+
+static void send_text(void)
+{
+	MeshUi *u = &gMeshUi;
+	if (sent(MESH_SendText(u->channel, u->to, u->text), u->to, u->text)) {
+		u->text[0] = 0;
+		u->to      = MESH_BROADCAST;
+	}
+}
+
+#else
 static void sent(uint32_t id)
 {
 	MeshUi *u = &gMeshUi;
@@ -884,6 +891,7 @@ static void send_text(void)
 {
 	sent(MESH_SendText(gMeshUi.channel, gMeshUi.to, gMeshUi.text));
 }
+#endif
 
 static void keys_editor(KEY_Code_t key, bool held)
 {
@@ -1010,23 +1018,48 @@ static void keys_nodes(KEY_Code_t key)
 	else if (key == KEY_F && gMeshUi.cursor)
 		gMeshUi.screen = MESH_SCR_NODE;
 	else if (key == KEY_STAR && gMeshUi.cursor && has_call) {
-		gMeshUi.to = gMeshNodes[gMeshUi.cursor - 1].id;
-		strcpy(gMeshUi.text, L("(ruta)", "(route)"));
-		sent(MESH_TraceRoute(gMeshUi.channel, gMeshUi.to));
+		const uint32_t to = gMeshNodes[gMeshUi.cursor - 1].id;
+		sent(MESH_TraceRoute(gMeshUi.channel, to), to, L("(ruta)", "(route)"));
 	}
 #endif
 	else if (key == KEY_EXIT)
 		gMeshUi.screen = MESH_SCR_CHAT;
 }
 
+#ifdef ENABLE_MT
+// Las cifras eligen la fila directamente, como si se fuese hasta ella y se pulsase M. El 0 es la 10
+static KEY_Code_t pick_row(KEY_Code_t key, uint8_t *row, uint8_t rows)
+{
+	const uint8_t i = key == KEY_0 ? 9 : key - KEY_1;
+	if (key > KEY_9 || i >= rows)
+		return key;
+	*row = i;
+	return KEY_MENU;
+}
+
+// Fila de la lista que corresponde a lo guardado
+uint8_t MESHAPP_Option(uint8_t i)
+{
+	const uint8_t v = ((const uint8_t *)&gMeshSettings)[gMeshMenu[i].arg];
+	return i == MESH_SET_MODEM ? MESH_MODEM_ROW(v) : v - gMeshMenu[i].base;
+}
+#endif
+
 static void keys_settings(KEY_Code_t key)
 {
 	MeshSettings *s = &gMeshSettings;
 	MeshUi       *u = &gMeshUi;
+#ifdef ENABLE_MT
+	if (!u->dropdown)
+		key = pick_row(key, &u->cursor, MESH_SET_COUNT);
+#endif
 	const MeshMenuItem *item = &gMeshMenu[u->cursor];
 	uint8_t      *value = (uint8_t *)s + item->arg;
 
 	if (u->dropdown) {
+#ifdef ENABLE_MT
+		key = pick_row(key, &u->option, item->count);
+#endif
 		if (key == KEY_UP)
 			u->option = (u->option + item->count - 1) % item->count;
 		else if (key == KEY_DOWN)
@@ -1035,7 +1068,11 @@ static void keys_settings(KEY_Code_t key)
 			u->dropdown = false;
 		else if (key == KEY_MENU) {
 			u->dropdown = false;
+#ifdef ENABLE_MT
+			*value = u->cursor == MESH_SET_MODEM ? MESH_MODEM_AT(u->option) : u->option + item->base;
+#else
 			*value = u->option + item->base;
+#endif
 			apply_settings();
 			save_settings();
 			retune();
@@ -1054,7 +1091,11 @@ static void keys_settings(KEY_Code_t key)
 
 	if (item->options) {
 		u->dropdown = true;
+#ifdef ENABLE_MT
+		u->option   = MESHAPP_Option(u->cursor);
+#else
 		u->option   = *value - item->base;
+#endif
 		return;
 	}
 	switch (u->cursor) {
@@ -1069,15 +1110,6 @@ static void keys_settings(KEY_Code_t key)
 		start_edit(MESH_ED_FREQ, f, strlen(f));
 		return;
 	}
-#ifdef ENABLE_MT
-	case MESH_SET_LOCATOR: {
-		char loc[7];
-		MESH_LocatorText(locator(), loc);
-		start_edit(MESH_ED_LOCATOR, loc, strlen(loc));
-		u->keyboard = MESH_KB_UPPER;
-		return;
-	}
-#endif
 	case MESH_SET_NAME:
 #ifdef ENABLE_HAM
 		edit_call();
@@ -1092,6 +1124,31 @@ static void keys_settings(KEY_Code_t key)
 	MESHAPP_EnableRx();
 }
 
+#ifdef ENABLE_MT
+static void keys_channels(KEY_Code_t key)
+{
+	MeshUi *u = &gMeshUi;
+	move_cursor(key, MESH_CHANNELS);
+	key = pick_row(key, &u->cursor, MESH_CHANNELS);
+	u->ch = u->cursor;
+	MeshChannel *c = &gMesh.ch[u->ch];
+	if (key == KEY_MENU)
+		start_edit(MESH_ED_CH_NAME, c->name, MESH_CH_NAME_LEN);
+	else if (key == KEY_STAR) {
+		uint8_t others = 0;
+		for (unsigned int i = 0; i < MESH_CHANNELS; i++)
+			others += i != u->ch && (gMesh.ch[i].flags & MESH_CH_ENABLED);
+		if (c->name[0] && others) {	// siempre queda al menos uno
+			c->flags ^= MESH_CH_ENABLED;
+			save_channel();
+		} else
+			gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+	} else if (key == KEY_EXIT) {
+		u->screen = MESH_SCR_SETTINGS;
+		u->cursor = MESH_SET_CHANNELS;
+	}
+}
+#else
 static void keys_channels(KEY_Code_t key)
 {
 	MeshUi *u = &gMeshUi;
@@ -1144,6 +1201,7 @@ static void keys_channel(KEY_Code_t key)
 	if (!ok)
 		gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
 }
+#endif
 
 void MESHAPP_ProcessKeys(KEY_Code_t key, bool pressed, bool held)
 {
@@ -1198,10 +1256,15 @@ void MESHAPP_ProcessKeys(KEY_Code_t key, bool pressed, bool held)
 #endif
 		else if (gMeshUi.screen == MESH_SCR_SETTINGS)
 			keys_settings(key);
+#ifdef ENABLE_MT
+		else
+			keys_channels(key);
+#else
 		else if (gMeshUi.screen == MESH_SCR_CHANNELS)
 			keys_channels(key);
 		else
 			keys_channel(key);
+#endif
 		break;
 	}
 }

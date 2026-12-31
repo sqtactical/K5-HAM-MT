@@ -90,9 +90,6 @@ typedef struct {
 	MeshChannel ch[MESH_CHANNELS];
 	uint8_t  ssid;                     // solo HAM: 0 = sin SSID
 	uint8_t  extra;                    // bytes que anade la FEC a cada trama, para calcular esperas
-#ifdef ENABLE_MT
-	uint32_t locator;                  // MESH_LocatorParse(); 0 = no se anuncia la posicion
-#endif
 } MeshConfig;
 
 typedef struct {
@@ -106,6 +103,7 @@ typedef struct {
 	uint32_t locator;                  // 0 = no se conoce
 	uint8_t  battery;                  // 0-100, 101 = enchufado, 0xFF = no se conoce
 	bool     unlicensed;               // se anuncia sin licencia: se ignora todo lo suyo
+	uint8_t  next;                     // ultimo byte del vecino por el que se llega a el; 0 = no se sabe
 #else
 	uint32_t signed_id;                // el mayor id visto con firma valida, contra repeticiones
 	uint32_t signed_seen;              // cuales de los 32 ultimos hasta ese: bit n = signed_id - n
@@ -127,9 +125,7 @@ MeshNode *MESH_FindNode(uint32_t id);
 uint8_t  MESH_OwnName(char out[MESH_NODE_NAME + 1]);        // devuelve la longitud
 #ifdef ENABLE_MT
 uint32_t MESH_TraceRoute(uint8_t channel, uint32_t to);     // la ruta llega con MESH_OnText
-uint32_t MESH_LocatorParse(const char *text);               // 6 caracteres; 0 si no es valido
 void     MESH_LocatorText(uint32_t locator, char out[7]);
-uint8_t  MESH_HAL_Battery(void);                            // 0-100
 #endif
 
 // Lo que debe aportar la plataforma

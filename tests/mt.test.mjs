@@ -136,6 +136,7 @@ test("MT: reenvia lo que no entiende tal cual, aunque no tenga el canal", () => 
 
 test("MT: siguiente salto: solo reenvia si se lo piden a el, y ayuda si el otro falla", () => {
   const n = alone(), f = { from: 0x44, to: 0x9999, id: 501, ack: 1, data: text("via") }; assert.deepEqual(n.hear({ ...f, next: 0x31 }), []); const [p] = n.hear({ ...f, hop: 2, next: 0, relay: 0x44 }); assert.equal(p.hop, 1); assert.deepEqual(n.hear({ ...f, hop: 2, relay: 0x45 }), []);
+  n.hear({ ...f, id: 504, next: 0x31 }); assert.deepEqual(n.hear({ ...f, id: 504, hop: 2, relay: 0x31 }), [], "ya lo ha hecho el otro");
   const [q] = n.hear({ ...f, id: 502, next: 255 }); assert.equal(q.next, 0); assert.equal(q.hop, 2);
   const [a] = n.hear({ ...f, id: 503, to: ME, ack: 0, hop: 2, next: 255 }); assert.equal(a.data.portnum, 5); assert.equal(a.hop, 0, "ACK solo para el vecino");
 });
@@ -144,6 +145,26 @@ test("MT: si otro lo reenvia antes, el cliente se calla y el ROUTER no; una copi
   for (const [role, count] of [[CLIENT, 0], [ROUTER, 1]]) { const n = alone({ role }), f = { from: 0x44, id: 600, data: text("eco") }; n.receive(frame(f)); n.receive(frame({ ...f, hop: 2, relay: 7 })); n.net.run(8); assert.equal(n.new().length, count); }
   const n = alone(), f = { from: 0x44, id: 601, start: 5, data: text("eco") }; n.receive(frame({ ...f, hop: 1 })); n.receive(frame({ ...f, hop: 4 })); n.net.run(8); assert.deepEqual(n.new().map((p) => p.hop), [3]);
   n.receive(frame({ ...f, id: 602, hop: 5 })); n.net.run(8); assert.equal(n.new().length, 1); n.receive(frame({ ...f, id: 602, hop: 5 })); n.net.run(8); assert.equal(n.new().length, 1, "quien lo escribio insiste: se vuelve a reenviar"); assert.equal(texts(n).filter((x) => x === "eco").length, 2);
+});
+
+test("MT: aprende el siguiente salto con la respuesta, y si deja de valer vuelve a mandarlo por todos", () => {
+  const net = line(4); net.run(1500); const [a, b, c, d] = net.nodes, dm = (to, s = 90) => { const m = a.sent.length, id = a.send("hola", to); net.run(s); assert.equal(a.status[id], OK); return from(a, m).filter((p) => p.id === id); };
+  assert.deepEqual(dm(d.id).map((p) => p.next), [0]); assert.equal(a.next(d.id), 1, "por el primero"); assert.deepEqual(dm(d.id).map((p) => p.next), [1]); assert.equal(d.inbox.length, 2);
+  dm(b.id); assert.equal(a.next(b.id), 1, "un vecino: el mismo");
+  // rombo: 0-1-3 y 0-2-3. Se aprende uno de los dos caminos y se corta
+  const r = new Net(4, [[0, 1], [0, 2], [1, 3], [2, 3], [1, 2]], { bps: 1200, nodes: [0, 1, 2, 3].map((i) => spec(i)) }); r.run(1500); const n = r.nodes[0]; for (let i = 0; i < 12 && !n.next(ME + 3); i++) { n.send("uno", ME + 3); r.run(60); } const via = n.next(ME + 3); assert.ok(via === 1 || via === 2);
+  let m = n.sent.length; n.send("dos", ME + 3); r.run(60); assert.equal(from(n, m).find((p) => p.data.portnum === 1).next, via); assert.equal(from(r.nodes[3 - via], 0).filter((p) => p.data.payload?.toString() === "dos").length, 0, "el otro no gasta aire");
+  for (let i = 0; i < 4; i++) r.link[via][i] = r.link[i][via] = null; m = n.sent.length; const id = n.send("tres", ME + 3); r.run(90); assert.equal(n.status[id], OK); assert.deepEqual(from(n, m).filter((p) => p.id === id).map((p) => p.next), [via, via, 0]); assert.equal(r.nodes[3].inbox.at(-1).text, "tres"); assert.equal(n.next(ME + 3), 3 - via, "y aprende el nuevo");
+});
+
+test("MT: una copia reenviada no aleja a un vecino", () => { const n = alone(), f = { from: 0x44, id: 9, data: text("eco") }; n.receive(frame(f)); n.receive(frame({ ...f, hop: 2, relay: 7 })); assert.equal(n.names()[0x44].hops, 0); n.receive(frame({ ...f, id: 10, hop: 2, relay: 7 })); assert.equal(n.names()[0x44].hops, 1); });
+
+test("MT: si dos vecinos acaban en el mismo byte no se usa el siguiente salto", () => {
+  const n = alone(); for (const f of [0x111, 0x211]) n.hear({ from: f, start: 3, hop: 3, data: { portnum: 3, payload: Buffer.alloc(0) } }); const id = n.send("x", 0x111); n.net.run(1.5); n.hear({ to: ME, from: 0x111, relay: 0x11, data: { portnum: 5, payload: enc("Routing", { error_reason: 0 }), request_id: id } }, 3); assert.equal(n.status[id], OK); assert.equal(n.next(0x111), 0x11); n.new(); n.send("y", 0x111); n.net.run(1.5); assert.equal(n.new().find((p) => p.data.portnum === 1).next, 0);
+});
+
+test("MT: las reacciones no se muestran, pero se confirman y se reenvian; las respuestas se leen", () => {
+  const n = alone(), like = { portnum: 1, payload: Buffer.from("👍"), reply_id: 9, emoji: 1 }; const [p] = n.hear({ data: like }); assert.equal(p.data.emoji, 1); assert.equal(p.data.reply_id, 9); assert.equal(n.hear({ to: ME, ack: 1, data: like })[0].data.portnum, 5); assert.deepEqual(texts(n), []); n.hear({ data: text("vale", { reply_id: 9 }) }); assert.deepEqual(texts(n), ["vale"]);
 });
 
 test("MT: traceroute entre radios, de ida y vuelta", () => {
@@ -160,15 +181,13 @@ test("MT: traceroute con nodos Meshtastic", () => {
   const full = { route: Array(8).fill(1), snr_towards: Array(8).fill(-9), route_back: Array(8).fill(2), snr_back: Array(8).fill(-9) }; assert.equal(n.hear({ from: 0x9999, to: 0x44, data: { portnum: 70, payload: enc("RouteDiscovery", { ...full, snr_back: [], route_back: [] }), request_id: 56 } }).filter((p) => p.from !== ME).length, 1); n.hear({ ...req({ ...full, snr_back: Array(8).fill(4) }), to: ME }); n.hear({ from: 0x44, to: ME, data: { portnum: 70, payload: enc("RouteDiscovery", { ...full, snr_back: Array(8).fill(4) }), request_id: 57 } }); assert.ok(texts(n).at(-1).length <= 200);
 });
 
-test("MT: bateria, posicion y datos de nodo, enviados y recibidos", () => {
-  const n = alone({ locator: "IN80dk" }); n.net.run(6000); const seen = n.new(), ports = seen.map((p) => p.data.portnum); assert.ok(ports.includes(3) && ports.includes(67)); assert.ok(ports.filter((x) => x === 3 || x === 67).length <= 4, "una cada media hora");
-  const pos = dec("Position", seen.find((p) => p.data.portnum === 3).data.payload), deg = (x) => (x | 0) / 1e7; assert.ok(Math.abs(deg(pos.latitude_i) - 40.4375) < 0.001, `${deg(pos.latitude_i)}`); assert.ok(Math.abs(deg(pos.longitude_i) + 3.7083) < 0.001, `${deg(pos.longitude_i)}`); assert.equal(pos.location_source, 1);
-  const t = dec("Telemetry", seen.find((p) => p.data.portnum === 67).data.payload), m = dec("DeviceMetrics", t.device_metrics); assert.equal(m.battery_level, 67); assert.ok(m.uptime_seconds > 50 && m.uptime_seconds < 6100);
-  for (const port of [3, 67]) { const [p] = n.hear({ from: 0x44, to: ME, data: { portnum: port, payload: Buffer.alloc(0), want_response: 1 } }); assert.equal(p.data.portnum, port); assert.ok(p.data.request_id); }
+test("MT: no manda telemetria ni posicion propias, pero lee las de los demas", () => {
+  const n = alone(); n.net.run(6000); assert.deepEqual([...new Set(n.new().map((p) => p.data.portnum))], [4]);
+  for (const port of [3, 67]) { const [p] = n.hear({ from: 0x44, to: ME, data: { portnum: port, payload: Buffer.alloc(0), want_response: 1 } }); assert.equal(p.data.portnum, 5); assert.equal(dec("Routing", p.data.payload).error_reason, 8, "NO_RESPONSE"); }
+  assert.equal(n.hear({ from: 0x44, data: { portnum: 67, payload: enc("Telemetry", { device_metrics: enc("DeviceMetrics", { battery_level: 50 }) }) } }).filter((p) => p.from === 0x44).length, 1, "y las reenvia");
   const loc = (lat, lon) => { n.hear({ from: 0x44, data: { portnum: 3, payload: enc("Position", { latitude_i: Math.round(lat * 1e7), longitude_i: Math.round(lon * 1e7), altitude: 600, precision_bits: 32 }) } }, 3); return n.locator(0x44); };
   for (const [lat, lon, want] of [[40.4168, -3.7038, "IN80dk"], [51.4779, -0.0015, "IO91xl"], [-33.8568, 151.2153, "QF56od"], [41.714775, -72.727260, "FN31pr"], [-54.8, -68.3, "FD55ue"], [89.99, 179.99, "RR99xx"], [-89.99, -179.99, "AA00aa"]]) assert.equal(loc(lat, lon), want, `${lat} ${lon}`);
   n.hear({ from: 0x44, data: { portnum: 67, payload: enc("Telemetry", { time: 9, device_metrics: enc("DeviceMetrics", { battery_level: 88, voltage: 0x40800000 }) }) } }, 3); assert.equal(n.battery(0x44), 88);
-  assert.ok(!alone().net.run(6000) && true); const quiet = alone(); quiet.net.run(6000); assert.ok(!quiet.new().some((p) => p.data.portnum === 3), "sin locator no anuncia posicion");
 });
 
 test("MT: acentos, enyes y emojis", () => {
@@ -201,7 +220,7 @@ const regs = fs.readFileSync(new URL("../driver/bk4819-regs.h", import.meta.url)
 const BIT = { SYNC: bit("FSK_RX_SYNC"), FULL: bit("FSK_FIFO_ALMOST_FULL") };
 
 test("MT: la radio usa el sync de los modos GFSK y oye tramas de un SX126x, largas y cortas", () => {
-  for (const modem of [2, 5, 6, 7]) {
+  for (const modem of [2, 5, 6, 7, 8]) {
     const r = Mt.with("ea1abc-7", 3, { modem }); assert.deepEqual([r.reg[0x5a], r.reg[0x5b]], [0x2d4b, 0xd493]); assert.equal(r.reg[0x5c] & 0x40, 0, "sin CRC del chip"); assert.equal(r.reg[0x59] & 0x2000, 0, "sin mezclador de bits");
     for (const s of ["a", "ab", "abc", "abcd", "abcde", "abcdef", "abcdefg", "abcdefgh", "z".repeat(190)]) { const f = frame({ ch: "Publico", data: text(s) }); r.hear(f.subarray(0, f[0] + 3)); assert.equal(r.messages.at(-1).text, s); r.run(1.2); }
     // una dañada no deja sorda a la radio
@@ -211,13 +230,24 @@ test("MT: la radio usa el sync de los modos GFSK y oye tramas de un SX126x, larg
 
 test("MT: charla, ruta y datos entre dos radios; pantallas", () => {
   const a = Mt.with("ea1abc-7", 3), b = Mt.with("ea2xyz", 9); a.run(40, [b]);
-  a.key(K.F); for (let i = 0; i < 4; i++) a.key(K.DOWN); a.draw("3. Ajustes"); a.key(K.MENU); assert.equal(a.text, ""); a.typeCall("in80dk"); a.draw("4. Locator"); a.key(K.MENU); assert.equal(a.cpu.bytes(a.cpu.sym.gMeshUi, 1)[0], 3, "vuelve a los ajustes"); assert.equal(a.eeprom.readUIntLE(0x1c1d, 3), 1 + (8 * 240 + 8 * 24 + 3) * 4320 + 13 * 240 + 0 * 24 + 10); a.key(K.EXIT);
+  a.key(K.F); a.draw("3. Ajustes"); a.key(K.EXIT);
   a.key(K.MENU); a.type("cq cq"); a.pause(); a.draw("2. Editor"); a.key(K.MENU); a.run(20, [b]); assert.equal(b.messages.at(-1).text.toLowerCase(), "cq cq"); assert.ok(a.messages.at(-1).mine);
   a.run(120, [b]); b.key(K.STAR); b.key(K.DOWN); b.draw("5. Nodos"); b.key(K.F); b.draw("6. Datos del nodo"); b.key(K.EXIT);
   b.key(K.STAR); b.run(25, [a]); assert.equal(b.messages.at(-1).text, "EA2XYZ>EA1ABC-7>EA2XYZ"); assert.equal(b.messages.at(-2).status, OK); b.draw("1. Ruta");
   b.key(K.STAR); b.key(K.DOWN); b.key(K.MENU); b.type("te oigo"); b.pause(); b.key(K.MENU); b.run(25, [a]); assert.equal(a.messages.at(-1).text.toLowerCase(), "te oigo"); assert.ok(a.messages.at(-1).direct); assert.equal(b.messages.at(-1).status, OK);
   b.cpu.call("T_Welcome"); Mt.shots.push(["7. Arranque", Buffer.from(b.cpu.bytes(b.cpu.sym.gFrameBuffer, 896))]);
 });
+
+test("MT: menu: las cifras eligen fila y opcion, y los canales se cambian desde la lista; pantallas", () => {
+  const r = Mt.with("ea1abc", 3), e = r.eeprom, scr = () => r.cpu.bytes(r.cpu.sym.gMeshUi, 1)[0], order = [255, 0, 1, 2, 3, 8, 4, 5, 6, 7], bps = [150, 300, 450, 700, 1200, 1200, 2400, 2400, 4800, 6300];
+  r.key(K.F); r.key(4); r.draw("A. Lista de modems"); r.key(K.EXIT);
+  order.forEach((v, i) => { r.key(4); r.key((i + 1) % 10); assert.equal(e[0x1c12], v); assert.ok(Math.abs(r.reg[0x72] - bps[i] * 10.32444) < 1); r.key(4); assert.equal(r.cpu.bytes(r.cpu.sym.gMeshUi, 1)[0], 3); if (i === 9) r.draw("B. Lista, al final"); r.key(K.MENU); assert.equal(e[0x1c12], v, "abrir y aceptar no lo cambia"); });
+  r.key(4); r.key(6); assert.equal(r.reg[0x58], 0x0301, "FSK directa a 1200"); r.key(4); r.key(5); assert.equal(r.reg[0x58] & 0xe000, 0x2000, "FFSK a 1200");
+  r.key(3); r.key(5); assert.equal(e[0x1c13], 4); r.key(6); r.key(3); assert.equal(e[0x1c10], 2); r.key(7); r.draw("C. Saltos"); r.key(7); assert.equal(e[0x1c11], 7); r.key(8); assert.equal(e[0x1c03] & 2, 0); r.key(8); assert.equal(e[0x1c03] & 2, 2); r.key(9); assert.equal(e[0x1c03] & 1, 1); r.key(0); assert.equal(scr(), 3);
+  r.key(1); r.key(2); r.type("sota"); r.key(K.MENU); assert.equal(scr(), 4, "vuelve a la lista"); r.draw("D. Canales"); assert.equal(e.toString("latin1", 0x1c50, 0x1c54), "SOTA"); assert.equal(e[0x1c5c], 1); r.key(K.STAR); assert.equal(e[0x1c5c], 0); r.key(K.UP); r.key(K.STAR); assert.equal(e[0x1c2c], 1, "el ultimo no se apaga"); r.key(K.EXIT); assert.equal(scr(), 3); r.key(K.EXIT); assert.equal(scr(), 0);
+});
+
+test("MT: trazar una ruta no borra lo que se estaba escribiendo", () => { const r = Mt.with("ea1abc", 3), b = Mt.with("ea2xyz", 9); r.run(20, [b]); r.key(K.MENU); r.type("adg"); r.pause(); r.key(K.EXIT); r.key(K.STAR); r.key(K.DOWN); r.key(K.STAR); assert.equal(r.messages.at(-1).text, "(ruta)"); r.key(K.MENU); assert.equal(r.text.toLowerCase(), "adg"); });
 
 test("MT: un mensaje mas largo que la pantalla se lee entero desplazandose", () => {
   const r = Mt.with("ea1abc", 3), rows = () => { const fb = r.draw(); return [0, 1, 2, 3].map((k) => Buffer.from(Array.from({ length: 128 }, (_, x) => { let v = 0; for (let y = 0; y < 8; y++) { const yy = 9 + k * 9 + y; v |= ((fb[(yy >> 3) * 128 + x] >> (yy & 7)) & 1) << y; } return v; })).toString("hex")); };

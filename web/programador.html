@@ -72,10 +72,10 @@ input:invalid, input.bad { border-color:var(--bad); outline-color:var(--bad); }
         <label class="f"><span id="m-name-l" style="font:inherit;color:inherit">Nombre (máx. 8)</span><input id="m-name" maxlength="8"></label>
         <label class="f">Rol<select id="m-role"><option value="0">CLIENT</option><option value="1">CLIENT_MUTE</option><option value="2">ROUTER</option></select></label>
         <label class="f">Saltos<select id="m-hops"></select></label>
-        <label class="f">Módem<select id="m-modem"><option value="255">FSK 150 (en prueba, muy lento)</option><option value="0">FSK 300 (lento)</option><option value="1">FSK 450 (más alcance)</option><option value="2">FSK 700</option><option value="3">FFSK 1200 (equilibrado)</option><option value="4">FFSK 2400 (rápido)</option><option value="5">FSK 2400 (rápido)</option><option value="6">FSK 4800 (experimental)</option><option value="7">FSK 6300 (en prueba)</option></select></label>
+        <label class="f">Módem<select id="m-modem"><option value="255">FSK 150 (en prueba, muy lento)</option><option value="0">FSK 300 (lento)</option><option value="1">FSK 450 (más alcance)</option><option value="2">FSK 700</option><option value="3">FFSK 1200 (equilibrado)</option><option value="8" id="m-fsk1200">FSK 1200</option><option value="4">FFSK 2400 (rápido)</option><option value="5">FSK 2400 (rápido)</option><option value="6">FSK 4800 (experimental)</option><option value="7">FSK 6300 (en prueba)</option></select></label>
         <label class="f">Frecuencia en MHz (vacío: la del VFO)<input id="m-freq" inputmode="decimal" placeholder="433.50000"></label>
         <label class="f">Potencia<select id="m-power"><option value="0">La del VFO</option><option value="1">EL · 125 mW</option><option value="2">UL · 250 mW</option><option value="3">VL · 500 mW</option><option value="4">L · 1 W</option><option value="5">M · 2,5 W</option><option value="6">H · 5 W</option></select></label>
-        <label class="c"><input type="checkbox" id="m-fec">Corrección de errores (FEC)</label>
+        <label class="c" id="m-fec-l"><input type="checkbox" id="m-fec">Corrección de errores (FEC)</label>
         <label class="c"><input type="checkbox" id="m-beep">Aviso sonoro</label>
         <label class="c"><input type="checkbox" id="m-auto">Encender en modo mensajería</label>
       </div><p class="note" style="margin:12px 0 0">Identificador: <span id="m-id"></span>. Frecuencia, módem y canales deben ser iguales en todas las radios.</p></div>
@@ -593,7 +593,7 @@ const $ = (id) => document.getElementById(id);
 const ask = (s) => confirm(I18N.tr(s));
 I18N.watch($("lang"));
 const rnd = (n) => crypto.getRandomValues(new Uint32Array(n));
-let port = null, original = null, eeprom = null, mesh = null, meshOk = false, ham = false, busy = false, dirty = false, prefs = {}, vfos = [];
+let port = null, original = null, eeprom = null, mesh = null, meshOk = false, ham = false, mt = false, busy = false, dirty = false, prefs = {}, vfos = [];
 
 function say(text, kind = "") { $("status").textContent = text; $("status").className = kind; }
 function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
@@ -639,7 +639,7 @@ $("connect").onclick = () => {
   if (original && dirty && !ask("Se perderán los cambios que no has escrito. ¿Leer la radio de todas formas?")) return;
   const prepared = !original && eeprom && collect() ? eeprom.slice() : null; if (!original && eeprom && !prepared) return;
   session(async (link, version) => {
-    say("Leyendo la radio…"); const e = await link.readAll(step); original = e; ham = /K5-HAM/.test(version); meshOk = ham || /MESH/.test(version);
+    say("Leyendo la radio…"); const e = await link.readAll(step); original = e; ham = /K5-HAM/.test(version); mt = /K5-HAM-MT/.test(version); meshOk = ham || /MESH/.test(version);
     if (prepared && meshOk && ask("¿Pasar a esta radio la configuración que has preparado? Conservará su nombre, su identidad y su calibración. Podrás revisarla antes de escribir.")) { load(UVK5.applyConfig(original, prepared, rnd, ham)); dirty = true; say("Configuración pasada a esta radio. Revísala y pulsa «Escribir en la radio».", "ok"); }
     else { load(original.slice()); say(`Radio leída (${version}). Guarda una copia de seguridad antes de cambiar nada.`, "ok"); }
   });
@@ -690,6 +690,7 @@ function load(e) {
 }
 function drawMesh() {
   $("m-name-l").textContent = ham ? "Indicativo y SSID (EA1ABC-7)" : "Nombre (máx. 8)"; $("m-name").maxLength = ham ? 11 : 8; document.querySelectorAll(".only-mesh").forEach((x) => (x.hidden = ham)); $("ham-note").hidden = !ham;
+  $("m-fsk1200").hidden = $("m-fsk1200").disabled = !mt; $("m-fec-l").hidden = mt; if (!mt && mesh.modem === 8) mesh.modem = 3;   // FSK 1200 solo existe en K5-HAM-MT
   $("m-name").value = mesh.name; $("m-role").value = mesh.role; $("m-hops").value = mesh.hops; $("m-modem").value = mesh.modem; $("m-power").value = mesh.power;
   $("m-freq").value = mesh.freq ? UVK5.showMHz(mesh.freq) : ""; $("m-beep").checked = mesh.beep; $("m-fec").checked = mesh.fec; $("m-auto").checked = mesh.auto;
   $("m-id").textContent = "!" + mesh.id.toString(16).toUpperCase().padStart(8, "0");
@@ -868,7 +869,7 @@ $("share-file").onchange = async (ev) => {
     if (j.tipo !== "uvk5-mesh" || j.version !== 1 || j.canales?.length !== 7) throw 0;
     const ch = j.canales.map((c) => { const key = c.cifrado ? UVK5.fromB64(String(c.clave)) : new Uint8Array(32); if (!key) throw 0; return { name: UVK5.cleanText(String(c.nombre), 12), on: !!c.activo, enc: !!c.cifrado, phrase: !!c.cifrado && !!c.frase, key }; });
     const n = (x, a, b) => { if (!Number.isInteger(x) || x < a || x > b) throw 0; return x; };
-    const freq = n(j.frecuencia, 0, 130000000), modem = j.modem === 255 ? 255 : n(j.modem, 0, 7), hops = n(j.saltos, 1, 7);
+    const freq = n(j.frecuencia, 0, 130000000), modem = j.modem === 255 ? 255 : n(j.modem, 0, 8), hops = n(j.saltos, 1, 7);
     readMeshForm(); Object.assign(mesh, { freq, modem, hops, fec: j.fec !== false, channels: ch }); drawMesh(); say("Canales importados. Pulsa «Escribir en la radio» para aplicarlos.");
   } catch { say("Ese archivo no es una exportación de canales válida.", "bad"); }
 };

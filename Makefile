@@ -54,8 +54,8 @@ ENABLE_ENCRYPTION                       := 0
 ENABLE_MESH                             := 1
 # version para radioaficionados: sin ningun cifrado, con indicativo, telegrafia y analizador
 ENABLE_HAM                              := 0
-# protocolo de Meshtastic para radioaficionados; necesita ENABLE_HAM := 1, y para que quepa,
-# ENABLE_FMRADIO := 0 y ENABLE_SCAN_RANGES := 0 (build.py los pone solo)
+# protocolo de Meshtastic para radioaficionados; necesita ENABLE_HAM := 1 y, para que quepa,
+# ENABLE_FMRADIO := 0 (build.py los pone solo)
 ENABLE_MT                               := 0
 # textos de la mensajeria en ingles
 ENABLE_ENGLISH                          := 0

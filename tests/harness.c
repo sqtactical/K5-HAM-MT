@@ -35,11 +35,9 @@ __attribute__((used)) void T_Aes(uint32_t len) { AES256_CTR(&gBuffer[0], &gBuffe
 __attribute__((used)) void T_Tick(void) { MESH_Tick(); }
 __attribute__((used)) void T_Start(void) { MESH_Start(); }
 #ifdef ENABLE_MT
-uint8_t MESH_HAL_Battery(void) { return 67; }
 __attribute__((used)) uint32_t T_Trace(uint32_t ch, uint32_t to) { return MESH_TraceRoute(ch, to); }
-__attribute__((used)) uint32_t T_LocParse(void) { return MESH_LocatorParse((const char *)gBuffer); }
 __attribute__((used)) void T_LocText(uint32_t v) { MESH_LocatorText(v, (char *)gBuffer); }
-#define EXTRA() T_Trace(0, 0); T_LocParse(); T_LocText(0)
+#define EXTRA() T_Trace(0, 0); T_LocText(0)
 #else
 __attribute__((used)) void T_FecEncode(uint32_t n) { FEC_Encode(gBuffer, n); }
 __attribute__((used)) uint32_t T_FecDecode(uint32_t n) { return FEC_Decode(gBuffer, n); }

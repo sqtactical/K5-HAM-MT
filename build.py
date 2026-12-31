@@ -99,7 +99,7 @@ def main():
     a = ap.parse_args()
     overrides = dict(o.split("=", 1) for o in a.options)
     if overrides.get("ENABLE_MT") == "1":
-        overrides = {"ENABLE_HAM": "1", "ENABLE_FMRADIO": "0", "ENABLE_SCAN_RANGES": "0", **overrides}
+        overrides = {"ENABLE_HAM": "1", "ENABLE_FMRADIO": "0", **overrides}
     var, objs, defs = parse_makefile(overrides)
     out = ROOT / "build" / a.name
     tool = lambda n: str(Path(a.gcc) / f"arm-none-eabi-{n}") if a.gcc else f"arm-none-eabi-{n}"

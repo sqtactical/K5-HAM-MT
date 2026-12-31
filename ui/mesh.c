@@ -238,8 +238,6 @@ static void draw_editor(void)
 		const char *const titles[] = { gMeshMenu[MESH_SET_NAME].label, L("Nombre del canal", "Channel name"), L("Frecuencia MHz", "Frequency MHz"),
 #ifndef ENABLE_HAM
 			L("Frase secreta", "Secret phrase")
-#elif defined(ENABLE_MT)
-			L("Locator (IN80DK)", "Locator (IN80DK)")
 #endif
 		};
 		put_text(1, 0, titles[edit - 1]);
@@ -391,16 +389,32 @@ static void list_row(uint8_t i, const char *label, const char *value)
 
 static void draw_dropdown(const MeshMenuItem *item)
 {
+#ifdef ENABLE_MT
+	enum { X0 = 62, X1 = 124, ROWS = 9 };      // las que caben en los 56 pixeles
+	const unsigned int count = item->count > ROWS ? ROWS : item->count;
+	const unsigned int first = gMeshUi.option >= ROWS ? gMeshUi.option + 1 - ROWS : 0;
+	const int h  = count * 6 + 1;
+#else
 	enum { X0 = 70, X1 = 124 };
 	const int h  = item->count * 6 + 1;        // con 9 opciones ocupa justo los 56 pixeles
+#endif
 	const int y0 = (h > 40) ? 0 : 8;
 	for (int y = y0; y <= y0 + h; y++)
 		for (int x = X0 - 2; x <= X1 + 2; x++)
 			put_pixel(x, y, false);
 	UI_DrawRectangleBuffer(gFrameBuffer, X0, y0, X1, y0 + h, true);
+#ifdef ENABLE_MT
+	for (unsigned int i = 0; i < count; i++) {
+		if (gMeshUi.cursor != MESH_SET_HOPS)   // ahi la cifra ya es la opcion
+			put_char(X0 + 4, y0 + 2 + i * 6, '0' + (first + i + 1) % 10);
+		put_text(X0 + 12, y0 + 2 + i * 6, item->options[first + i]);
+	}
+	invert(X0 + 2, y0 + 1 + (gMeshUi.option - first) * 6, X1 - 2, y0 + 6 + (gMeshUi.option - first) * 6);
+#else
 	for (unsigned int i = 0; i < item->count; i++)
 		put_text(X0 + 5, y0 + 2 + i * 6, item->options[i]);
 	invert(X0 + 2, y0 + 1 + gMeshUi.option * 6, X1 - 2, y0 + 6 + gMeshUi.option * 6);
+#endif
 }
 
 static void draw_settings(void)
@@ -416,17 +430,15 @@ static void draw_settings(void)
 		const MeshMenuItem *item = &gMeshMenu[i];
 		const char *p = v;
 		if (item->options)
+#ifdef ENABLE_MT
+			p = item->options[MESHAPP_Option(i)];
+#else
 			p = item->options[(uint8_t)(((const uint8_t *)s)[item->arg] - item->base)];
+#endif
 		else if (item->arg)
 			p = (s->flags & item->arg) ? L("SI", "YES") : "NO";
 		else if (i == MESH_SET_NAME)
 			MESH_OwnName(v);
-#ifdef ENABLE_MT
-		else if (i == MESH_SET_LOCATOR) {
-			MESH_LocatorText(gMesh.locator, v);
-			p = v[0] ? v : "--";
-		}
-#endif
 		else if (i == MESH_SET_FREQ) {
 			const unsigned int f = gTxVfo->pRX->Frequency;
 			sprintf(v, "%s%u.%05u", s->frequency ? "" : "VFO ", f / 100000, f % 100000);
@@ -436,7 +448,13 @@ static void draw_settings(void)
 				n += gMesh.ch[k].flags & MESH_CH_ENABLED;
 			sprintf(v, "%u/%u", n, MESH_CHANNELS);
 		}
+#ifdef ENABLE_MT
+		char label[20];
+		sprintf(label, "%u %s", i + 1, item->label);
+		list_row(i, label, p);
+#else
 		list_row(i, item->label, p);
+#endif
 	}
 	hline(45);
 	put_text(1, 49, L("M:cambiar  EXIT:volver", "M:change  EXIT:back"));
@@ -465,6 +483,10 @@ static void draw_channels(void)
 		list_row(i, s, (c->flags & MESH_CH_ENABLED) ? key_text(c) : "--");
 	}
 	hline(45);
+#ifdef ENABLE_MT
+	put_text(1, 49, L("M:nombre *:si/no EXIT:volver", "M:name *:on/off EXIT:back"));
+}
+#else
 	put_text(1, 49, L("M:configurar  EXIT:volver", "M:set up  EXIT:back"));
 }
 
@@ -484,6 +506,8 @@ static void draw_channel(void)
 	hline(45);
 	put_text(1, 49, L("M:cambiar  EXIT:volver", "M:change  EXIT:back"));
 }
+
+#endif
 
 // ---------------------------------------------------------------- arranque
 
@@ -544,8 +568,9 @@ void UI_DisplayMesh(void)
 	case MESH_SCR_NODES:    draw_nodes();    break;
 	case MESH_SCR_SETTINGS: draw_settings(); break;
 	case MESH_SCR_CHANNELS: draw_channels(); break;
+#ifndef ENABLE_MT
 	case MESH_SCR_CHANNEL:  draw_channel();  break;
-#ifdef ENABLE_MT
+#else
 	case MESH_SCR_NODE:     draw_node();     break;
 #endif
 	}
