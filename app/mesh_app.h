@@ -24,7 +24,7 @@ typedef enum {
 } MeshModem;
 // fila de la lista, de lenta a rapida
 #ifdef ENABLE_MT
-enum { MESH_MODEM_COUNT = 10, MESH_MODEM_FSK1200 = 8 };   // este se anadio despues: va tras FFSK1200
+enum { MESH_MODEM_COUNT = 9, MESH_MODEM_FSK1200 = 8 };    // este se anadio despues: va tras FFSK1200. FSK6300 no esta
 #define MESH_MODEM_ROW(modem) ((modem) == MESH_MODEM_FSK1200 ? 5 : (uint8_t)((modem) + 1) + ((uint8_t)((modem) + 1) > 4))
 #define MESH_MODEM_AT(row)    ((row) == 5 ? MESH_MODEM_FSK1200 : (row) - 1 - ((row) > 5))
 #else

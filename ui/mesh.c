@@ -390,31 +390,27 @@ static void list_row(uint8_t i, const char *label, const char *value)
 static void draw_dropdown(const MeshMenuItem *item)
 {
 #ifdef ENABLE_MT
-	enum { X0 = 62, X1 = 124, ROWS = 9 };      // las que caben en los 56 pixeles
-	const unsigned int count = item->count > ROWS ? ROWS : item->count;
-	const unsigned int first = gMeshUi.option >= ROWS ? gMeshUi.option + 1 - ROWS : 0;
-	const int h  = count * 6 + 1;
+	enum { X0 = 62, X1 = 124 };
 #else
 	enum { X0 = 70, X1 = 124 };
-	const int h  = item->count * 6 + 1;        // con 9 opciones ocupa justo los 56 pixeles
 #endif
+	const int h  = item->count * 6 + 1;        // con 9 opciones ocupa justo los 56 pixeles
 	const int y0 = (h > 40) ? 0 : 8;
 	for (int y = y0; y <= y0 + h; y++)
 		for (int x = X0 - 2; x <= X1 + 2; x++)
 			put_pixel(x, y, false);
 	UI_DrawRectangleBuffer(gFrameBuffer, X0, y0, X1, y0 + h, true);
 #ifdef ENABLE_MT
-	for (unsigned int i = 0; i < count; i++) {
+	for (unsigned int i = 0; i < item->count; i++) {
 		if (gMeshUi.cursor != MESH_SET_HOPS)   // ahi la cifra ya es la opcion
-			put_char(X0 + 4, y0 + 2 + i * 6, '0' + (first + i + 1) % 10);
-		put_text(X0 + 12, y0 + 2 + i * 6, item->options[first + i]);
+			put_char(X0 + 4, y0 + 2 + i * 6, '1' + i);
+		put_text(X0 + 12, y0 + 2 + i * 6, item->options[i]);
 	}
-	invert(X0 + 2, y0 + 1 + (gMeshUi.option - first) * 6, X1 - 2, y0 + 6 + (gMeshUi.option - first) * 6);
 #else
 	for (unsigned int i = 0; i < item->count; i++)
 		put_text(X0 + 5, y0 + 2 + i * 6, item->options[i]);
-	invert(X0 + 2, y0 + 1 + gMeshUi.option * 6, X1 - 2, y0 + 6 + gMeshUi.option * 6);
 #endif
+	invert(X0 + 2, y0 + 1 + gMeshUi.option * 6, X1 - 2, y0 + 6 + gMeshUi.option * 6);
 }
 
 static void draw_settings(void)

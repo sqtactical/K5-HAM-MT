@@ -4,8 +4,8 @@ Variante **experimental** de la versión HAM que usa el protocolo de Meshtastic 
 radioaficionados con licencia. No es un producto de Meshtastic LLC ni está avalado por ella. Meshtastic® es una marca
 registrada de Meshtastic LLC.
 
-**Estado:** probada en el emulador, entre radios simuladas y contra paquetes escritos según los `.proto` oficiales.
-**No se ha probado en radios reales ni con un nodo SX126x.**
+**Estado:** probada en el emulador, contra paquetes escritos según los `.proto` oficiales, y entre dos UV-K5 reales a corta
+distancia (FSK 4800 funciona). **No se ha probado con un nodo SX126x.**
 
 No se entiende con las versiones K5-MESH y K5-HAM. Tampoco con los nodos LoRa: el chip de la radio no tiene LoRa.
 
@@ -27,12 +27,12 @@ python build.py --gcc <toolchain/bin> --name mt ENABLE_MT=1 --version v0.2
 | Velocidad | la del menú Modem |
 
 Es la trama de los modos GFSK para SX126x de [meshtastic/firmware#12339](https://github.com/meshtastic/firmware/pull/12339),
-pero esos modos empiezan en 25 kb/s y esta radio no pasa de 6,3 kb/s. **Para hablar con un nodo hace falta un preset nuevo**
+pero esos modos empiezan en 25 kb/s y esta radio no pasa de 4,8 kb/s. **Para hablar con un nodo hace falta un preset nuevo**
 de 4,8 kb/s (o 2,4, o 0,7) en la banda de la radio.
 
-- Con un SX126x solo valen los modos **FSK** de 700 b/s en adelante: 700, 1200, 2400, 4800 y 6300. FFSK 1200 y 2400 usan otra
+- Con un SX126x solo valen los modos **FSK** de 700 b/s en adelante: 700, 1200, 2400 y 4800. FFSK 1200 y 2400 usan otra
   modulación y solo sirven entre radios. Con FSK 150 y 300, la radio mezcla los bits a su manera.
-- FSK 6300 ocupa un canal de 25 kHz, aunque el VFO esté en estrecho.
+- No está FSK 6300: entre radios reales se perdían casi todos los mensajes. Si estaba elegido, queda FFSK 1200.
 - La desviación no está medida. El receptor del nodo debería abrirse a unos 12-20 kHz para empezar.
 
 Por confirmar con un nodo: el orden y la polaridad de los bits, y que el CRC del SX126x incluya el byte de longitud.
@@ -51,7 +51,7 @@ Por confirmar con un nodo: el orden y la polaridad de los bits, y que el CRC del
 
 ## Menú
 
-`F` abre los ajustes. Las cifras eligen fila y opción: `F 4 6` pone el módem en FSK 1200 (el `0` es la décima). En Canales,
+`F` abre los ajustes. Las cifras eligen fila y opción: `F 4 6` pone el módem en FSK 1200. En Canales,
 `M` cambia el nombre y `*` activa o desactiva.
 
 En el chat, las flechas desplazan los mensajes y las teclas laterales cambian de canal (al revés que en K5-HAM).

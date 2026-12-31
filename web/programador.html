@@ -72,7 +72,7 @@ input:invalid, input.bad { border-color:var(--bad); outline-color:var(--bad); }
         <label class="f"><span id="m-name-l" style="font:inherit;color:inherit">Nombre (máx. 8)</span><input id="m-name" maxlength="8"></label>
         <label class="f">Rol<select id="m-role"><option value="0">CLIENT</option><option value="1">CLIENT_MUTE</option><option value="2">ROUTER</option></select></label>
         <label class="f">Saltos<select id="m-hops"></select></label>
-        <label class="f">Módem<select id="m-modem"><option value="255">FSK 150 (en prueba, muy lento)</option><option value="0">FSK 300 (lento)</option><option value="1">FSK 450 (más alcance)</option><option value="2">FSK 700</option><option value="3">FFSK 1200 (equilibrado)</option><option value="8" id="m-fsk1200">FSK 1200</option><option value="4">FFSK 2400 (rápido)</option><option value="5">FSK 2400 (rápido)</option><option value="6">FSK 4800 (experimental)</option><option value="7">FSK 6300 (en prueba)</option></select></label>
+        <label class="f">Módem<select id="m-modem"><option value="255">FSK 150 (en prueba, muy lento)</option><option value="0">FSK 300 (lento)</option><option value="1">FSK 450 (más alcance)</option><option value="2">FSK 700</option><option value="3">FFSK 1200 (equilibrado)</option><option value="8" id="m-fsk1200">FSK 1200</option><option value="4">FFSK 2400 (rápido)</option><option value="5">FSK 2400 (rápido)</option><option value="6">FSK 4800 (experimental)</option><option value="7" id="m-fsk6300">FSK 6300 (en prueba)</option></select></label>
         <label class="f">Frecuencia en MHz (vacío: la del VFO)<input id="m-freq" inputmode="decimal" placeholder="433.50000"></label>
         <label class="f">Potencia<select id="m-power"><option value="0">La del VFO</option><option value="1">EL · 125 mW</option><option value="2">UL · 250 mW</option><option value="3">VL · 500 mW</option><option value="4">L · 1 W</option><option value="5">M · 2,5 W</option><option value="6">H · 5 W</option></select></label>
         <label class="c" id="m-fec-l"><input type="checkbox" id="m-fec">Corrección de errores (FEC)</label>
@@ -690,7 +690,7 @@ function load(e) {
 }
 function drawMesh() {
   $("m-name-l").textContent = ham ? "Indicativo y SSID (EA1ABC-7)" : "Nombre (máx. 8)"; $("m-name").maxLength = ham ? 11 : 8; document.querySelectorAll(".only-mesh").forEach((x) => (x.hidden = ham)); $("ham-note").hidden = !ham;
-  $("m-fsk1200").hidden = $("m-fsk1200").disabled = !mt; $("m-fec-l").hidden = mt; if (!mt && mesh.modem === 8) mesh.modem = 3;   // FSK 1200 solo existe en K5-HAM-MT
+  $("m-fsk1200").hidden = $("m-fsk1200").disabled = !mt; $("m-fec-l").hidden = mt; $("m-fsk6300").hidden = $("m-fsk6300").disabled = mt; if (mesh.modem === (mt ? 7 : 8)) mesh.modem = 3;   // K5-HAM-MT tiene FSK 1200 y no FSK 6300
   $("m-name").value = mesh.name; $("m-role").value = mesh.role; $("m-hops").value = mesh.hops; $("m-modem").value = mesh.modem; $("m-power").value = mesh.power;
   $("m-freq").value = mesh.freq ? UVK5.showMHz(mesh.freq) : ""; $("m-beep").checked = mesh.beep; $("m-fec").checked = mesh.fec; $("m-auto").checked = mesh.auto;
   $("m-id").textContent = "!" + mesh.id.toString(16).toUpperCase().padStart(8, "0");

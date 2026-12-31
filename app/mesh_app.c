@@ -53,7 +53,7 @@ static const char *const role_names[]  = { "CLIENT", "CLIENT_MUTE", "ROUTER" };
 static const char *const hop_names[]   = { "1", "2", "3", "4", "5", "6", "7" };
 static const char *const power_names[] = { "VFO", "EL 125mW", "UL 250mW", "VL 500mW", "L 1W", "M 2.5W", "H 5W" };
 #ifdef ENABLE_MT
-static const char *const modem_names[] = { "FSK 150", "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800", "FSK 6300" };
+static const char *const modem_names[] = { "FSK 150", "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800" };   // a 6300 se pierden casi todos los mensajes
 #else
 static const char *const modem_names[] = { "FSK 150", "FSK 300", "FSK 450", "FSK 700", "FFSK 1200", "FFSK 2400", "FSK 2400", "FSK 4800", "FSK 6300" };
 #endif
@@ -102,7 +102,9 @@ static const struct { uint16_t bps, reg72, reg58; } modems[MESH_MODEM_COUNT] = {
 	{ 2400, 24778, REG58(3, 4, 4) },    // FFSK 1200/2400
 	{ 2400, 24778, REG58(0, 0, 4) },    // FSK directa
 	{ 4800, 49557, REG58(0, 0, 4) },    // por encima de lo que documenta el fabricante
+#ifndef ENABLE_MT
 	{ 6300, 65044, REG58(0, 0, 4) }     // el registro no da para mas de 6347
+#endif
 };
 
 static uint8_t  rx_buf[AIR_MAX];
@@ -111,7 +113,9 @@ static bool     rx_active;
 static uint16_t rx_timer;
 static int16_t  rx_rssi;
 static bool     beep_pending;
+#ifndef ENABLE_MT
 static uint16_t af_filters;            // REG_2B fuera de la malla
+#endif
 extern volatile uint32_t gGlobalSysTickCounter;    // scheduler.c
 #ifdef ENABLE_HAM
 static bool     has_call;              // sin indicativo no se transmite nada
@@ -244,17 +248,21 @@ bool MESHAPP_AutoStart(void)
 
 // ---------------------------------------------------------------- modem
 
+#ifndef ENABLE_MT
 static bool too_fast(void)
 {	// los bits alternos a mas de 4800 baudios pasan de 3 kHz, donde cortan los filtros de audio
 	return gMesh.bps > 4800;
 }
+#endif
 
 static void configure_fsk(bool rx, mesh_len_t bytes)
 {
+#ifndef ENABLE_MT
 	if (too_fast())                        // canal de 25 kHz, y 4,5 kHz de audio en vez de 3
 		BK4819_WriteRegister(BK4819_REG_43, 0x4928);
 	if (rx)                                // y sin los filtros de 300 Hz y 3 kHz ni la deenfasis
 		BK4819_WriteRegister(BK4819_REG_2B, af_filters | (too_fast() ? 7u << 8 : 0u));
+#endif
 
 	// Tone2 activado, ganancia 96
 	BK4819_WriteRegister(BK4819_REG_70, (1u << 7) | (96u << 0));
@@ -418,7 +426,12 @@ void MESH_HAL_Send(const uint8_t *data, mesh_len_t len)
 	BK4819_WriteRegister(BK4819_REG_51, 0);
 	BK4819_WriteRegister(BK4819_REG_40, (dev & 0xF000) |
 		(bw == BK4819_FILTER_BW_WIDE ? 1300 : bw == BK4819_FILTER_BW_NARROW ? 1200 : 850));
-	BK4819_WriteRegister(BK4819_REG_2B, (1u << 2) | (too_fast() << 1) | (1u << 0));   // sin filtro de 300 Hz ni preenfasis
+	// sin filtro de 300 Hz ni preenfasis
+#ifdef ENABLE_MT
+	BK4819_WriteRegister(BK4819_REG_2B, (1u << 2) | (1u << 0));
+#else
+	BK4819_WriteRegister(BK4819_REG_2B, (1u << 2) | (too_fast() << 1) | (1u << 0));
+#endif
 
 	configure_fsk(false, len);
 	SYSTEM_DelayMs(60);
@@ -495,7 +508,9 @@ void MESHAPP_Enter(void)
 
 	load_settings();
 	apply_settings();
+#ifndef ENABLE_MT
 	af_filters = BK4819_ReadRegister(BK4819_REG_2B);
+#endif
 
 	tune();
 
@@ -518,7 +533,9 @@ static void leave(void)
 	GUI_SelectNextDisplay(DISPLAY_MAIN);
 	BK4819_WriteRegister(BK4819_REG_70, 0);
 	BK4819_WriteRegister(BK4819_REG_58, 0);
+#ifndef ENABLE_MT
 	BK4819_WriteRegister(BK4819_REG_2B, af_filters);
+#endif
 	RADIO_ConfigureChannel(gEeprom.TX_VFO, VFO_CONFIGURE_RELOAD);
 	RADIO_SelectVfos();
 	RADIO_SetupRegisters(true);
@@ -1047,10 +1064,10 @@ static void keys_nodes(KEY_Code_t key)
 }
 
 #ifdef ENABLE_MT
-// Las cifras eligen la fila directamente, como si se fuese hasta ella y se pulsase M. El 0 es la 10
+// Las cifras eligen la fila directamente, como si se fuese hasta ella y se pulsase M
 static KEY_Code_t pick_row(KEY_Code_t key, uint8_t *row, uint8_t rows)
 {
-	const uint8_t i = key == KEY_0 ? 9 : key - KEY_1;
+	const uint8_t i = key - KEY_1;             // el 0 se sale de la lista
 	if (key > KEY_9 || i >= rows)
 		return key;
 	*row = i;
