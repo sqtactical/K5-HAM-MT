@@ -968,9 +968,15 @@ static void keys_chat(KEY_Code_t key)
 	MeshUi *u = &gMeshUi;
 	switch (key) {
 	case KEY_MENU:  write_to(u->to);    break;
+#ifdef ENABLE_MT
+	case KEY_SIDE1: change_channel(1);  break;
+	case KEY_SIDE2: change_channel(-1); break;
+	case KEY_UP:
+#else
 	case KEY_UP:    change_channel(1);  break;
 	case KEY_DOWN:  change_channel(-1); break;
 	case KEY_SIDE1:
+#endif
 #ifdef ENABLE_MT
 		u->scroll += 2;                        // el chat lo deja en el tope
 #else
@@ -978,10 +984,11 @@ static void keys_chat(KEY_Code_t key)
 			u->scroll++;
 #endif
 		break;
-	case KEY_SIDE2:
 #ifdef ENABLE_MT
+	case KEY_DOWN:
 		u->scroll = u->scroll > 2 ? u->scroll - 2 : 0;
 #else
+	case KEY_SIDE2:
 		if (u->scroll > 0)
 			u->scroll--;
 #endif
@@ -1205,24 +1212,16 @@ static void keys_channel(KEY_Code_t key)
 
 void MESHAPP_ProcessKeys(KEY_Code_t key, bool pressed, bool held)
 {
-	static bool long_done;
-
 	if (key == KEY_PTT) {	// aqui no hay voz: evita transmitir sin querer
 		if (pressed && !held)
 			gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
 		return;
 	}
 	if (pressed && !held) {
-		long_done = false;
 		return;                            // se actua al soltar, para distinguir la pulsacion larga
 	}
-	if (!pressed && held)
+	if (!pressed && held)                  // de las teclas mantenidas, solo repiten las flechas
 		return;
-	if (held && key != KEY_UP && key != KEY_DOWN) {
-		if (long_done)
-			return;
-		long_done = true;
-	}
 
 	gUpdateDisplay = true;
 	if (gEeprom.KEY_LOCK) {	// ProcessKey solo deja pasar F larga y las teclas laterales
@@ -1242,7 +1241,11 @@ void MESHAPP_ProcessKeys(KEY_Code_t key, bool pressed, bool held)
 	case MESH_SCR_CHAT:
 		if (key == KEY_F && held)
 			COMMON_KeypadLockToggle();
+#ifdef ENABLE_MT
+		else if (!held || key == KEY_UP || key == KEY_DOWN)
+#else
 		else if (!held)
+#endif
 			keys_chat(key);
 		break;
 	default:

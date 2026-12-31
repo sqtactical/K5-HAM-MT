@@ -244,15 +244,22 @@ test("MT: menu: las cifras eligen fila y opcion, y los canales se cambian desde 
   order.forEach((v, i) => { r.key(4); r.key((i + 1) % 10); assert.equal(e[0x1c12], v); assert.ok(Math.abs(r.reg[0x72] - bps[i] * 10.32444) < 1); r.key(4); assert.equal(r.cpu.bytes(r.cpu.sym.gMeshUi, 1)[0], 3); if (i === 9) r.draw("B. Lista, al final"); r.key(K.MENU); assert.equal(e[0x1c12], v, "abrir y aceptar no lo cambia"); });
   r.key(4); r.key(6); assert.equal(r.reg[0x58], 0x0301, "FSK directa a 1200"); r.key(4); r.key(5); assert.equal(r.reg[0x58] & 0xe000, 0x2000, "FFSK a 1200");
   r.key(3); r.key(5); assert.equal(e[0x1c13], 4); r.key(6); r.key(3); assert.equal(e[0x1c10], 2); r.key(7); r.draw("C. Saltos"); r.key(7); assert.equal(e[0x1c11], 7); r.key(8); assert.equal(e[0x1c03] & 2, 0); r.key(8); assert.equal(e[0x1c03] & 2, 2); r.key(9); assert.equal(e[0x1c03] & 1, 1); r.key(0); assert.equal(scr(), 3);
-  r.key(1); r.key(2); r.type("sota"); r.key(K.MENU); assert.equal(scr(), 4, "vuelve a la lista"); r.draw("D. Canales"); assert.equal(e.toString("latin1", 0x1c50, 0x1c54), "SOTA"); assert.equal(e[0x1c5c], 1); r.key(K.STAR); assert.equal(e[0x1c5c], 0); r.key(K.UP); r.key(K.STAR); assert.equal(e[0x1c2c], 1, "el ultimo no se apaga"); r.key(K.EXIT); assert.equal(scr(), 3); r.key(K.EXIT); assert.equal(scr(), 0);
+  r.key(1); r.key(2); r.type("sota"); r.key(K.MENU); assert.equal(scr(), 4, "vuelve a la lista"); r.draw("D. Canales"); assert.equal(e.toString("latin1", 0x1c50, 0x1c54), "SOTA"); assert.equal(e[0x1c5c], 1); r.key(K.STAR); assert.equal(e[0x1c5c], 0); r.key(K.UP); r.key(K.STAR); assert.equal(e[0x1c2c], 1, "el ultimo no se apaga"); r.key(K.STAR); r.key(K.DOWN); r.key(K.STAR); r.key(K.EXIT); assert.equal(scr(), 3); r.key(K.EXIT); assert.equal(scr(), 0);
+  const ch = () => r.cpu.bytes(r.cpu.sym.gMeshUi + 1, 1)[0]; assert.equal(ch(), 0); r.key(K.UP); assert.equal(ch(), 0); r.key(K.SIDE1); assert.equal(ch(), 1, "las laterales cambian de canal"); r.key(K.SIDE2); assert.equal(ch(), 0);
+});
+
+test("MT: el teclado se bloquea y desbloquea las veces que haga falta, tambien sin haberlo bloqueado aqui", () => {
+  const r = Mt.with("ea1abc", 3), writes = () => { r.key(K.MENU); const open = r.cpu.bytes(r.cpu.sym.gMeshUi, 1)[0] === 1; r.key(K.EXIT); return open; };
+  for (let i = 0; i < 3; i++) { r.key(K.F, true); assert.equal(writes(), false, "bloqueado"); r.key(K.SIDE1); r.key(K.MENU, true); r.key(K.F); assert.equal(writes(), false); r.key(K.F, true); assert.equal(writes(), true, "desbloqueado"); }
+  r.key(K.STAR); r.key(K.F, true); assert.equal(writes(), true, "fuera del chat no bloquea");
 });
 
 test("MT: trazar una ruta no borra lo que se estaba escribiendo", () => { const r = Mt.with("ea1abc", 3), b = Mt.with("ea2xyz", 9); r.run(20, [b]); r.key(K.MENU); r.type("adg"); r.pause(); r.key(K.EXIT); r.key(K.STAR); r.key(K.DOWN); r.key(K.STAR); assert.equal(r.messages.at(-1).text, "(ruta)"); r.key(K.MENU); assert.equal(r.text.toLowerCase(), "adg"); });
 
 test("MT: un mensaje mas largo que la pantalla se lee entero desplazandose", () => {
   const r = Mt.with("ea1abc", 3), rows = () => { const fb = r.draw(); return [0, 1, 2, 3].map((k) => Buffer.from(Array.from({ length: 128 }, (_, x) => { let v = 0; for (let y = 0; y < 8; y++) { const yy = 9 + k * 9 + y; v |= ((fb[(yy >> 3) * 128 + x] >> (yy & 7)) & 1) << y; } return v; })).toString("hex")); };
-  const s = Array.from({ length: 200 }, (_, i) => String.fromCharCode(97 + ((i * 7 + (i >> 3)) % 26))).join(""); r.hear(frame({ ch: "Publico", data: text(s) })); r.draw("8. Mensaje largo"); const seen = new Set(rows()); for (let i = 0; i < 12; i++) { r.key(K.SIDE1); rows().forEach((x) => seen.add(x)); } assert.equal(seen.size, Math.ceil((200 + 6) / 18), "todas las lineas, y ninguna mas");
-  const top = rows(); r.key(K.SIDE1); assert.deepEqual(rows(), top, "se queda en el tope"); for (let i = 0; i < 12; i++) r.key(K.SIDE2); assert.equal(r.cpu.bytes(r.cpu.sym.gMeshUi + 2, 1)[0], 0);
+  const s = Array.from({ length: 200 }, (_, i) => String.fromCharCode(97 + ((i * 7 + (i >> 3)) % 26))).join(""); r.hear(frame({ ch: "Publico", data: text(s) })); r.draw("8. Mensaje largo"); const seen = new Set(rows()); for (let i = 0; i < 12; i++) { r.key(K.UP); rows().forEach((x) => seen.add(x)); } assert.equal(seen.size, Math.ceil((200 + 6) / 18), "todas las lineas, y ninguna mas");
+  const top = rows(); r.key(K.UP); assert.deepEqual(rows(), top, "se queda en el tope"); r.key(K.DOWN, true); assert.notDeepEqual(rows(), top, "mantenida tambien"); for (let i = 0; i < 12; i++) r.key(K.DOWN); assert.equal(r.cpu.bytes(r.cpu.sym.gMeshUi + 2, 1)[0], 0);
 });
 
 test("MT: se puede escribir hasta el limite, y el cursor siempre se ve", () => {

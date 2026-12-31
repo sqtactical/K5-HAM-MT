@@ -81,7 +81,7 @@ export class Radio {
   }
   key(k, long = false) {
     this.cpu.call("T_Key", k, 1, 0);
-    if (long) { this.cpu.call("T_Key", k, 1, 1); this.cpu.call("T_Key", k, 1, 1); }
+    if (long) for (let i = k === K.UP || k === K.DOWN ? 2 : 1; i; i--) this.cpu.call("T_Key", k, 1, 1);   // solo las flechas repiten
     this.cpu.call("T_Key", k, 0, long ? 1 : 0);
   }
   keys(...ks) { ks.forEach((k) => this.key(k)); }

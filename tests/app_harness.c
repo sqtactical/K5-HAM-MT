@@ -114,7 +114,13 @@ T T_Boot(uint32_t freq) { boot_freq = freq; RADIO_SelectVfos(); RADIO_InitInfo(g
 T T_Enter(void) { MESHAPP_Enter(); }
 T T_Slice(void) { gGlobalSysTickCounter++; MESHAPP_TimeSlice10ms(); }
 T T_Interrupt(uint32_t bits) { MESHAPP_HandleInterrupt(bits); }
-T T_Key(uint32_t k, uint32_t p, uint32_t h) { MESHAPP_ProcessKeys(k, p, h); }
+// con el teclado bloqueado, ProcessKey (app/app.c) se queda con casi todo
+T T_Key(uint32_t k, uint32_t p, uint32_t h)
+{
+	if (gEeprom.KEY_LOCK && (k == KEY_F ? !p || !h : k != KEY_PTT && k != KEY_SIDE1 && k != KEY_SIDE2 && !(k == KEY_MENU && h)))
+		return;
+	MESHAPP_ProcessKeys(k, p, h);
+}
 T T_Draw(void) { UI_DisplayMesh(); }
 uint16_t gBatteryVoltageAverage = 792;
 unsigned int BATTERY_VoltsToPercent(unsigned int v U) { return 67; }    // lo que da helper/battery.c a 7,92 V

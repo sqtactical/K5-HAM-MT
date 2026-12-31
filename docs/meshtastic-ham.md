@@ -53,6 +53,8 @@ Por confirmar con un nodo: el orden y la polaridad de los bits, y que el CRC del
 `F` abre los ajustes. Las cifras eligen fila y opción: `F 4 6` pone el módem en FSK 1200 (el `0` es la décima). En Canales,
 `M` cambia el nombre y `*` activa o desactiva.
 
+En el chat, las flechas desplazan los mensajes y las teclas laterales cambian de canal (al revés que en K5-HAM).
+
 El canal del nodo tiene que llamarse igual, sin clave y con nombre: si se deja en blanco, Meshtastic usa el del preset.
 
 ## Qué no hace, a propósito
