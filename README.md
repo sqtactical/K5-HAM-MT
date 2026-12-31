@@ -43,7 +43,7 @@ No cifra nada, y no lee, confirma ni reenvía mensajes cifrados, de internet (MQ
 
 ## Descargar
 
-**[⬇ Español](salida/k5-ham-mt-v0.6.packed.bin?raw=true)** · **[⬇ Inglés](salida/k5-ham-mt-v0.6-en.packed.bin?raw=true)** · [SHA-256](salida/SHA256SUMS.txt)
+**[⬇ Español](https://github.com/sqtactical/K5-HAM-MT/raw/main/salida/k5-ham-mt-v0.6.packed.bin)** · **[⬇ Inglés](https://github.com/sqtactical/K5-HAM-MT/raw/main/salida/k5-ham-mt-v0.6-en.packed.bin)** · [SHA-256](salida/SHA256SUMS.txt)
 
 ## Instalar
 

@@ -45,7 +45,7 @@ Nothing is encrypted, and it does not read, acknowledge or rebroadcast messages 
 
 ## Download
 
-**[⬇ English](salida/k5-ham-mt-v0.6-en.packed.bin?raw=true)** · **[⬇ Spanish](salida/k5-ham-mt-v0.6.packed.bin?raw=true)** · [SHA-256](salida/SHA256SUMS.txt)
+**[⬇ English](https://github.com/sqtactical/K5-HAM-MT/raw/main/salida/k5-ham-mt-v0.6-en.packed.bin)** · **[⬇ Spanish](https://github.com/sqtactical/K5-HAM-MT/raw/main/salida/k5-ham-mt-v0.6.packed.bin)** · [SHA-256](salida/SHA256SUMS.txt)
 
 ## Install
 
