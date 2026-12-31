@@ -68,7 +68,8 @@ bool HAM_ParseCall(const char *s, char call[8], uint8_t *ssid)
 
 // ---------------------------------------------------------------- telegrafia
 
-// Con la palanca de puntos (o un manipulador vertical) en el contacto del PTT y la de rayas en el de
+// Sin nada conectado, el PTT da los puntos y la tecla lateral de debajo, las rayas. Un paddle externo
+// lleva la palanca de puntos (o un manipulador vertical) en el contacto del PTT y la de rayas en el de
 // datos que salen de la radio (UART TX, PA7). Este solo se lee como entrada un instante
 // cada vez; board.c le deja puesta la resistencia a positivo.
 enum { DIT = 1, DAH = 2, PIN_DAH = 7, TONE_700HZ = 7227 };
@@ -102,9 +103,12 @@ static unsigned int contacts(void)
 
 	if (gEeprom.CW_MODE != CW_MODE_PTT) {
 		PORTCON_PORTA_SEL0 &= ~PORTCON_PORTA_SEL0_A7_MASK;
+		// con todas las filas del teclado en alto, en esta columna solo queda KEY_SIDE1
+		GPIO_SetBit(&GPIOA->DATA, GPIOA_PIN_KEYBOARD_6);
 		SYSTICK_DelayUs(10);
-		if (!GPIO_CheckBit(&GPIOA->DATA, PIN_DAH))
+		if (!GPIO_CheckBit(&GPIOA->DATA, PIN_DAH) || !GPIO_CheckBit(&GPIOA->DATA, GPIOA_PIN_KEYBOARD_0))
 			c |= DAH;
+		GPIO_ClearBit(&GPIOA->DATA, GPIOA_PIN_KEYBOARD_6);
 		PORTCON_PORTA_SEL0 |= PORTCON_PORTA_SEL0_A7_BITS_UART1_TX;
 		if (gEeprom.CW_MODE == CW_MODE_PADDLE_REV && (c == DIT || c == DAH))
 			c ^= DIT | DAH;

@@ -125,7 +125,7 @@ aparecen como libres, y si ocupas uno se borra su clave.
 
 | Menú | Opciones |
 |---|---|
-| `CW` | `OFF`; `PTT`: la tecla PTT, o un manipulador vertical externo; `PADDLE`: dos palancas; `PAD INV`: igual, con punto y raya cambiados |
+| `CW` | `OFF`; `PTT`: la tecla PTT, o un manipulador vertical externo; `PADDLE`: PTT para los puntos y la tecla lateral de debajo para las rayas, o un paddle externo; `PAD INV`: igual, con punto y raya cambiados |
 | `CW WPM` | De 5 a 40 palabras por minuto. Con `PTT` solo fija la espera antes de volver a recibir |
 
 Lo que se transmite depende del modo del canal (menú `Demodu`), y se ve en la pantalla principal:
@@ -136,8 +136,9 @@ Lo que se transmite depende del modo del canal (menú `Demodu`), y se ve en la p
   Abre el silenciador para señales débiles.
 
 Se empieza a transmitir con la primera pulsación y se vuelve a recibir diez puntos después de la última. El paddle es yámbico
-(modo B): apretando las dos palancas alterna punto y raya. Mientras el modo está encendido, el PTT no transmite voz en la
-pantalla principal; asigna `CW` a una tecla lateral para apagarlo y encenderlo rápido. `TxTOut` corta también la
+(modo B): apretando las dos a la vez alterna punto y raya. Mientras el modo está encendido, el PTT no transmite voz en la
+pantalla principal; asigna `CW` a la tecla lateral inferior para apagarlo y encenderlo rápido. La superior no
+sirve para eso con `PADDLE` o `PAD INV`: ahí hace de raya y pierde su función normal en esa pantalla. `TxTOut` corta también la
 telegrafía: súbelo si haces transmisiones largas. Con el PTT, por encima de unas 25 palabras por minuto el primer signo
 puede salir corto; ahí es mejor el paddle.
 

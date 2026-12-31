@@ -97,13 +97,13 @@ test("HAM: los canales cifrados de la otra version no se usan ni se borran", () 
 });
 
 const MORSE = { ".-": "A", "-...": "B", "-.-.": "C", "-..": "D", ".": "E", "..-.": "F", "--.": "G", "....": "H", "..": "I", ".---": "J", "-.-": "K", ".-..": "L", "--": "M", "-.": "N", "---": "O", ".--.": "P", "--.-": "Q", ".-.": "R", "...": "S", "-": "T", "..-": "U", "...-": "V", ".--": "W", "-..-": "X", "-.--": "Y", "--..": "Z", "-----": "0", ".----": "1", "..---": "2", "...--": "3", "....-": "4", ".....": "5", "-....": "6", "--...": "7", "---..": "8", "----.": "9", "-..-.": "/" };
-// Una radio con manipulador: press(t) da los contactos cerrados (1 PTT, 2 datos) en el ms t. Mide lo que sale al aire
+// Una radio con manipulador: press(t) da los contactos cerrados (1 PTT, 2 datos, 4 lateral de arriba, 8 flecha abajo) en el ms t. Mide lo que sale al aire
 const FM = 0, USB = 2, PTT = 1, PADDLE = 2, REV = 3;
 class Keyed extends Ham {
   t = 0; ra = []; pa = false; bias = 0; tone = false; press = () => 0;
   constructor(...a) { super(...a); const port = new DataView(new ArrayBuffer(4096)); port.setUint32(0, 1 << 28, true); this.port = port; const v = this.cpu.view; this.cpu.view = (a, s, w) => (a >>> 12 === 0x400b0 ? [port, a & 0xfff] : v(a, s, w)); this.pins(); }
   get dahIsInput() { return this.port.getUint32(0, true) >>> 28 === 0; }
-  pins() { const c = this.press(this.t); this.cpu.st(0x40061000, 4, c & 1 ? 0 : 32); this.cpu.st(0x40060000, 4, this.dahIsInput && c & 2 ? 0 : 128); }
+  pins() { const c = this.press(this.t); this.cpu.st(0x40061000, 4, c & 1 ? 0 : 32); const row = this.cpu.ld(0x40060000, 4) & 0x1000; this.cpu.st(0x40060000, 4, row | (this.dahIsInput && c & 2 ? 0 : 128) | (c & 4 || (c & 8 && !row) ? 0 : 8)); }
   svc(n, c) {
     if (n === 18) { this.advance(c.r[0] / 1000); } else if (n === 14) this.advance(c.r[0]);
     else if (n === 19) { if (c.r[0] === 1) { this.pa = !!(c.r[1] & 255); this.edge(); } } else if (n === 20) { this.bias = c.r[0] & 255; this.edge(); } else super.svc(n, c);
@@ -151,6 +151,13 @@ test("HAM: paddle yambico: puntos, rayas, alternancia y memoria", () => {
   assert.match(sym(run(win(1, 100, 700), REV)), /^-+$/, "palancas cambiadas"); assert.match(sym(run(win(2, 100, 700), REV)), /^\.+$/);
   assert.equal(sym(run(win(1, 100, 110))), ".", "un toque muy corto da un punto entero");
   assert.equal(run(win(2, 100, 700), PTT).marks.length, 0, "con el PTT, el otro contacto no cuenta");
+});
+
+test("HAM: sin paddle externo, PTT da puntos y la tecla de debajo rayas", () => {
+  const sym = (press, mode = PADDLE) => new Keyed(undefined, 5).go(mode, 20, FM, press, 4000).marks.map((m) => (m.ms > 120 ? "-" : ".")).join(""), win = (c, a, b) => (t) => (t >= a && t < b ? c : 0);
+  assert.match(sym(win(1, 100, 600)), /^\.{3,5}$/); assert.match(sym(win(4, 100, 900)), /^-{3,4}$/); assert.match(sym(win(5, 100, 900)), /^(\.-)+\.?$/, "las dos: alterna");
+  assert.match(sym(win(1, 100, 700), REV), /^-+$/); assert.match(sym(win(4, 100, 700), REV), /^\.+$/, "cambiadas");
+  assert.equal(sym(win(4, 100, 700), PTT), "", "con el PTT solo, la lateral sigue siendo la de siempre"); assert.equal(sym(win(4, 100, 700), 0), ""); assert.equal(sym(win(8, 100, 700)), "", "la flecha comparte columna, pero no cuenta");
 });
 
 test("HAM: en CW va la portadora limpia y en MCW el tono; al acabar todo queda como estaba", () => {
