@@ -1,5 +1,7 @@
 # Telegrafía (CW)
 
+**Español** · [English](telegrafia.en.md)
+
 | Menú | Opciones |
 |---|---|
 | `CW` | `OFF`; `PTT`: la tecla PTT, o un manipulador vertical externo; `PADDLE`: PTT para los puntos y la tecla lateral de debajo para las rayas, o un paddle externo; `PAD INV`: igual, con punto y raya cambiados |

@@ -17,7 +17,7 @@
 > **Experimental, and for licensed radio amateurs only.** Messaging works between two real UV-K5 V1 radios; meshes with more radios have only been tested in an emulator. On a V2 or V3 it can brick the radio.
 
 > [!IMPORTANT]
-> **Today it only talks to other UV-K5s running K5-HAM-MT.** It cannot talk to LoRa Meshtastic nodes: the radio's chip has no LoRa. The frame is designed for an SX126x node in FSK, but the node needs a slow preset that does not exist yet, and this is untested. See [the details](docs/meshtastic-ham.md#señal) (in Spanish).
+> **Today it only talks to other UV-K5s running K5-HAM-MT.** It cannot talk to LoRa Meshtastic nodes: the radio's chip has no LoRa. The frame is designed for an SX126x node in FSK, but the node needs a slow preset that does not exist yet, and this is untested. See [the details](docs/meshtastic-ham.en.md#signal).
 
 ## What it does
 
@@ -39,7 +39,7 @@
 - **Rebroadcasts** as `CLIENT`, `CLIENT_MUTE` or `ROUTER`, and learns the next hop for direct messages.
 - **Carries other nodes' telemetry and position**, but sends none of its own.
 - **Identifies** with callsign and SSID (`EA1ABC-7`) at least every 10 minutes. It does not transmit without a callsign.
-- **Still a walkie-talkie**, with six power levels, a band scope and [CW](docs/telegrafia.md) (in Spanish), keyed with PTT or using the side keys as a paddle.
+- **Still a walkie-talkie**, with six power levels, a band scope and [CW](docs/telegrafia.en.md), keyed with PTT or using the side keys as a paddle.
 
 Nothing is encrypted, and it does not read, acknowledge or rebroadcast messages that are encrypted, come from the internet (MQTT) or come from nodes announcing themselves as unlicensed. It also has no app connection, remote admin, Store & Forward, waypoints or broadcast FM radio.
 
@@ -79,7 +79,7 @@ python build.py --gcc <toolchain>/bin --name mt-en --version v0.6 ENABLE_MT=1 EN
 python tests/run.py --gcc <toolchain>/bin
 ```
 
-The tests run the real ARM code in a Cortex-M0 emulator. The protocol is in [mesh/mt.c](mesh/mt.c) and is described in [docs/meshtastic-ham.md](docs/meshtastic-ham.md) (in Spanish).
+The tests run the real ARM code in a Cortex-M0 emulator. The protocol is in [mesh/mt.c](mesh/mt.c) and is described in [docs/meshtastic-ham.en.md](docs/meshtastic-ham.en.md).
 
 ## How it relates to K5-MESH
 

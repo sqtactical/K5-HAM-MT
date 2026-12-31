@@ -1,5 +1,7 @@
 # K5-HAM-MT: protocolo de Meshtastic para radioaficionados
 
+**Español** · [English](meshtastic-ham.en.md)
+
 Variante **experimental** de la versión HAM que usa el protocolo de Meshtastic en vez del propio. Solo para
 radioaficionados con licencia. No es un producto de Meshtastic LLC ni está avalado por ella. Meshtastic® es una marca
 registrada de Meshtastic LLC.
@@ -29,7 +31,7 @@ python build.py --gcc <toolchain>/bin --name mt-en --version v0.6 ENABLE_MT=1 EN
 
 Es la trama de los modos GFSK para SX126x de [meshtastic/firmware#12339](https://github.com/meshtastic/firmware/pull/12339),
 pero esos modos empiezan en 25 kb/s y esta radio no pasa de 4,8 kb/s. **Para hablar con un nodo hace falta un preset nuevo**
-de 4,8 kb/s (o 2,4, o 0,7) en la banda de la radio.
+de 4,8 kb/s (o 2,4, 1,2 o 0,7) en la banda de la radio.
 
 - Con un SX126x solo valen los modos **FSK** de 700 b/s en adelante: 700, 1200, 2400 y 4800. FFSK 1200 y 2400 usan otra
   modulación y solo sirven entre radios. Con FSK 150 y 300, la radio mezcla los bits a su manera.
